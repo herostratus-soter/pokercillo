@@ -5,8 +5,9 @@ out/
 # base de datos generada al ejecutar
 /datos/
 
-# informe: se entrega aparte, no forma parte del codigo
-/informe/
+# del informe solo se versiona el PDF; el tex, cls, bst y script son slop local
+/informe/*
+!/informe/informe_poker.pdf
 
 # arte fuente (Krita y SVG) de las cartas
 /arte/

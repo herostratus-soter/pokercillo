@@ -106,6 +106,7 @@ Si la base falla, el juego sigue con su color base. Los detalles están en [docs
 - [Documentación de la lógica y de la codificación binaria](docs/DOCUMENTACION.md)
 - [Documentación de la interfaz](docs/INTERFAZ.md)
 - [Documentación de la base de datos](docs/BASE_DE_DATOS.md)
+- [Informe del proyecto (PDF)](informe/informe_poker.pdf)
 
 ## Estructura
 
