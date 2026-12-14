@@ -1,21 +1,21 @@
 # Poker Destilado
 
-Juego de póker Texas Hold'em para 2 a 6 jugadores humanos en un solo computador. Está hecho en Java con Swing y no usa librerías externas.
+Juego de póker Texas Hold'em para 2 a 6 jugadores humanos en un solo computador. Está hecho en Java con Swing; su única librería externa es el driver JDBC de SQLite, que ya viene incluido en `lib/`.
 
 El proyecto separa la lógica del juego de la interfaz gráfica:
 
 - `poker/logica`: reglas, baraja, jugadores, jugadas y motor de la partida.
-- `poker/interfaz`: ventana, menú, mesa, sonido y animaciones.
+- `poker/interfaz`: ventana, menú y mesa.
+- `poker/datos`: acceso a la base de datos SQLite (catálogo de cartas e histórico).
 - `poker/imagenes`: PNG de las cartas y de la mesa.
-- `poker/audio`: sonidos WAV opcionales.
 
-Cada carta se guarda en un número de 6 bits: los 4 de la izquierda son el valor y los 2 de la derecha el palo. La imagen de cada carta se llama igual que su código, por ejemplo `111011.png` es el As de tréboles.
+Cada carta se guarda en un número de 6 bits: los 4 de la izquierda son el valor y los 2 de la derecha el palo. La imagen de cada carta se llama igual que su código, por ejemplo `111011.png` es el As de tréboles. La base de datos guarda ese mismo código en su tabla `cartas`, junto con el nombre, el archivo y el valor de cada carta.
 
 ## Requisitos
 
 - Java 21.
 - Sistema Arch Linux o CachyOS para el comando de instalación.
-- No se necesitan librerías externas.
+- La única librería (driver JDBC de SQLite) ya está en `lib/`; no hay que descargar nada.
 
 Instalación del JDK:
 
@@ -42,8 +42,8 @@ También se puede hacer manualmente:
 
 ```bash
 mkdir -p out
-javac -Xlint:all -d out poker/logica/*.java poker/interfaz/*.java
-java -cp out interfaz.Main
+javac -Xlint:all -cp "lib/*" -d out poker/logica/*.java poker/interfaz/*.java poker/datos/*.java
+java -cp "out:lib/*" interfaz.Main
 ```
 
 ## Controles
@@ -53,9 +53,6 @@ java -cp out interfaz.Main
 - Las fichas iniciales deben ser mayores o iguales a 10 y múltiplos de 5.
 - En la mesa se usan los botones `igualar`, `subir`, `all in`, `retirarse` y `siguiente mano`.
 - Solo se ve la mano del jugador activo. En el showdown se revelan las manos que siguen en la mano.
-- `F11` alterna la pantalla completa.
-- `ESC` sale de la pantalla completa.
-- El botón `sonido` activa o desactiva la música y los efectos.
 
 ## Reglas implementadas
 
@@ -79,9 +76,9 @@ Simplificaciones:
 - No se quema una carta antes del flop, turn o river.
 - Un all in menor a la subida mínima reabre la ronda de apuestas.
 
-## Imágenes y sonido
+## Imágenes
 
-El juego funciona sin imágenes usando dibujos provisionales. Para usar el arte definitivo, coloca los archivos en:
+Las 57 imágenes PNG ya están incluidas en `poker/imagenes/`. Para usar arte propio, reemplaza los archivos manteniendo los mismos nombres:
 
 ```text
 poker/imagenes/
@@ -91,20 +88,24 @@ poker/imagenes/
 ├── ficha.png
 ├── dealer.png
 └── fondo_menu.png
-
-poker/audio/
-├── ambiente.wav
-├── repartir.wav
-├── ficha.wav
-└── ganar.wav
 ```
 
 La tabla con el nombre de cada carta está en [docs/INTERFAZ.md](docs/INTERFAZ.md).
+
+## Base de datos
+
+El juego usa SQLite (archivo `datos/poker.db`, se crea solo la primera vez) a través de JDBC. La base complementa al juego sin de ella depender:
+
+- `cartas`: las 52 cartas con su código de 6 bits, nombre y archivo.
+- `resultados`: el histórico de partidas ganadas; el menú muestra las victorias por jugador.
+
+Si la base falla, el juego sigue con su color base. Los detalles están en [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md). La carpeta `datos/` no se sube al repositorio porque se regenera sola.
 
 ## Documentación
 
 - [Documentación de la lógica y de la codificación binaria](docs/DOCUMENTACION.md)
 - [Documentación de la interfaz](docs/INTERFAZ.md)
+- [Documentación de la base de datos](docs/BASE_DE_DATOS.md)
 
 ## Estructura
 
@@ -113,8 +114,10 @@ proyecto_cartas/
 ├── poker/
 │   ├── logica/
 │   ├── interfaz/
-│   ├── imagenes/
-│   └── audio/
+│   ├── datos/
+│   └── imagenes/
+├── lib/                  driver sqlite-jdbc
+├── datos/                poker.db (generada al ejecutar)
 ├── docs/
 ├── compilar.sh
 ├── ejecutar.sh

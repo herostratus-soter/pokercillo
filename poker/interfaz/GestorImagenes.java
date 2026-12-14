@@ -4,10 +4,14 @@ import java.awt.Image;
 import java.io.File;
 import java.io.IOException;
 import javax.imageio.ImageIO;
+import datos.BaseDatos;
+import datos.RegistroCarta;
 import logica.Carta;
 
 // carga las imagenes del juego una sola vez al crear el objeto
-// si una imagen no existe queda en null y el panel dibuja un reemplazo
+// el nombre del archivo de cada carta sale de la base de datos y el
+// resto de rutas son fijos; si algo falta queda en null y el panel
+// simplemente no lo dibuja
 public class GestorImagenes {
 
     private static final String CARPETA = "poker/imagenes/";
@@ -21,20 +25,17 @@ public class GestorImagenes {
     private Image dealer;
     private Image fondoMenu;
 
-    public GestorImagenes() {
-        // recorre todos los valores y palos, el archivo se llama como el codigo binario
-        for (int valor = 2; valor <= Carta.AS; valor++) {
-            for (int palo = 0; palo < 4; palo++) {
-                Carta carta = new Carta(valor, palo);
-                cartas[carta.getCodigo()] = cargar(carta.getNombreArchivo());
-            }
+    public GestorImagenes(BaseDatos baseDatos) {
+        // cada carta de la tabla cartas guarda el archivo con su codigo binario
+        for (RegistroCarta registro : baseDatos.getCartas()) {
+            cartas[registro.codigo()] = cargar(CARPETA + registro.archivo());
         }
 
-        mesa = cargar("mesa.png");
-        reverso = cargar("reverso.png");
-        ficha = cargar("ficha.png");
-        dealer = cargar("dealer.png");
-        fondoMenu = cargar("fondo_menu.png");
+        mesa = cargar(CARPETA + "mesa.png");
+        reverso = cargar(CARPETA + "reverso.png");
+        ficha = cargar(CARPETA + "ficha.png");
+        dealer = cargar(CARPETA + "dealer.png");
+        fondoMenu = cargar(CARPETA + "fondo_menu.png");
     }
 
     public Image getCarta(Carta carta) {
@@ -64,8 +65,13 @@ public class GestorImagenes {
         return fondoMenu;
     }
 
-    private Image cargar(String nombre) {
-        File archivo = new File(CARPETA + nombre);
+    // carga un archivo png; si la ruta es null o el archivo no existe, retorna null
+    private Image cargar(String ruta) {
+        if (ruta == null) {
+            return null;
+        }
+
+        File archivo = new File(ruta);
         if (!archivo.exists()) {
             return null;
         }

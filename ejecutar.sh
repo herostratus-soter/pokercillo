@@ -7,4 +7,4 @@ if [ ! -f out/interfaz/Main.class ]; then
     ./compilar.sh
 fi
 
-java -cp out interfaz.Main
+java -cp "out:lib/*" interfaz.Main

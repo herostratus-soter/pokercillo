@@ -2,7 +2,7 @@
 
 ## 1. Información general
 
-Este proyecto implementa un juego de póker Texas Hold'em para 2 a 6 jugadores humanos en un solo computador. Está escrito en Java, sin librerías externas, y está pensado como trabajo académico de Programación Orientada a Objetos.
+Este proyecto implementa un juego de póker Texas Hold'em para 2 a 6 jugadores humanos en un solo computador. Está escrito en Java con una sola librería externa (el driver JDBC de SQLite, incluida en `lib/`) y está pensado como trabajo académico de Programación Orientada a Objetos.
 
 El objetivo principal es demostrar, con código sencillo, los siguientes conceptos:
 
@@ -13,6 +13,7 @@ El objetivo principal es demostrar, con código sencillo, los siguientes concept
 - Representación de datos con bits: cada carta es un número de 6 bits.
 - Separación entre la lógica del juego y la interfaz gráfica.
 - Arreglos y listas simples, sin diccionarios ni estructuras innecesarias.
+- Persistencia con una base de datos SQLite real (SQL y JDBC) que complementa al juego sin de ella depender.
 
 ### Archivos del proyecto
 
@@ -28,19 +29,23 @@ proyecto_cartas/
 │   │   ├── Jugador.java
 │   │   ├── Jugada.java
 │   │   └── MotorPartida.java
-│   ├── interfaz/             ventana, menú, mesa, imágenes y sonido
+│   ├── interfaz/             ventana, menú, mesa e imágenes
 │   │   ├── Main.java
 │   │   ├── VentanaPoker.java
 │   │   ├── PanelMenu.java
 │   │   ├── PanelMesa.java
-│   │   ├── GestorImagenes.java
-│   │   └── ReproductorAudio.java
-│   ├── imagenes/             PNG de las cartas y de la mesa
-│   └── audio/                WAV opcionales
+│   │   └── GestorImagenes.java
+│   ├── datos/                acceso a la base de datos SQLite
+│   │   ├── BaseDatos.java
+│   │   ├── RegistroCarta.java
+│   │   └── RegistroVictoria.java
+│   └── imagenes/             PNG de las cartas y de la mesa
+├── lib/                      driver JDBC de SQLite (sqlite-jdbc.jar)
+├── datos/                    poker.db, se crea solo al ejecutar (no va al repositorio)
 ├── docs/                     documentación (fuera de poker/)
 │   ├── DOCUMENTACION.md
 │   ├── INTERFAZ.md
-│   └── presentacion/
+│   └── BASE_DE_DATOS.md
 ├── compilar.sh
 ├── ejecutar.sh
 └── README.md
@@ -307,6 +312,7 @@ Cuando todos los jugadores que quedan están all-in (o solo uno tiene fichas), y
 | `Jugador` | Guardar nombre, mano, fichas, apuestas y estado (retirado, all-in). |
 | `Jugada` | Evaluar las combinaciones de póker y comparar dos jugadas. |
 | `MotorPartida` | Dirigir la partida: ciegas, cola de turnos, apuestas, fases, showdown y botes. |
+| `BaseDatos` (paquete `datos`) | Crear la base SQLite, sembrar el catálogo de cartas, guardar resultados y responder por el histórico. La lógica del juego no la conoce. |
 
 No se crearon clases como `Mesa`, `Pozo`, `Bote` o `Evaluador` porque no aportarían comportamiento propio: la mesa es una `ManoMesa`, el pozo es un entero, los botes se calculan y se pagan en el mismo ciclo, y la evaluación vive en `Jugada`.
 
@@ -337,9 +343,7 @@ Métodos:
 | `getCodigo()` | El número de 6 bits. |
 | `getValor()` | `codigo >> 2`. |
 | `getPalo()` | `codigo & 0b11`. |
-| `esRoja()` | `true` si el palo es `00` o `01`. |
 | `getNombre()` | `2` a `10`, `J`, `Q`, `K` o `As`. |
-| `getNombrePalo()` | `diamantes`, `corazones`, `picas` o `treboles`. |
 | `getNombreArchivo()` | Los 6 bits como texto más `.png`, por ejemplo `111011.png`. |
 | `toString()` | Por ejemplo `As de treboles`. |
 
@@ -514,9 +518,37 @@ Métodos privados importantes:
 
 ---
 
-## 6. Conceptos de programación orientada a objetos
+## 6. Base de datos
 
-### 6.1 Encapsulamiento
+El juego guarda datos persistentes en **SQLite**: una base de datos de un solo archivo (`datos/poker.db`) a la que se accede desde Java con **JDBC**, usando el driver `sqlite-jdbc` que viene en `lib/`. Los detalles completos están en [BASE_DE_DATOS.md](BASE_DE_DATOS.md); aquí va el resumen.
+
+### 6.1 Las dos tablas
+
+| Tabla | Contenido | Filas |
+|---|---:|
+| `cartas` | Código de 6 bits (clave primaria), nombre y archivo | 52 |
+| `resultados` | Fecha, ganador y fichas finales de cada partida terminada | crece al jugar |
+
+### 6.2 Cómo se relaciona con el resto del proyecto
+
+- La **lógica** (`logica/`) no conoce la base de datos: la codificación de 6 bits de `Carta` sigue siendo la fuente de verdad y la tabla `cartas` la cataloga con el mismo código.
+- **`GestorImagenes`** lee de la base el archivo de cada carta y la ruta de cada recurso.
+- **`PanelMesa`** guarda una fila en `resultados` cuando termina una partida (`INSERT`).
+- **`PanelMenu`** muestra el histórico de victorias con un `GROUP BY` (`SELECT`).
+
+### 6.3 Creación automática
+
+La primera vez que se ejecuta, `BaseDatos` crea la carpeta `datos/`, las dos tablas con `CREATE TABLE IF NOT EXISTS` y siembra los datos iniciales con `INSERT OR IGNORE` (al reabrir el juego, las cartas no se duplican). El archivo de la base no se sube al repositorio (está en `.gitignore`); el driver sí.
+
+### 6.4 Por qué SQLite
+
+Es el motor de base de datos más difundido del mundo, es embebida (no necesita servidor), usa SQL real y en Java el camino estándar es JDBC con `sqlite-jdbc`. El único costo es una librería externa, que viene incluida en `lib/` para que el proyecto compile sin descargar nada.
+
+---
+
+## 7. Conceptos de programación orientada a objetos
+
+### 7.1 Encapsulamiento
 
 - `Carta` tiene su código privado y sin setters.
 - `Jugador` solo cambia su dinero con `pagar()` y `recibirPozo()`.
@@ -526,14 +558,14 @@ Métodos privados importantes:
 
 `Mano` usa `protected` en su lista porque `ManoJugador` la necesita para `getCartaUno()` y `getCartaDos()`.
 
-### 6.2 Constructores y sobrecarga
+### 7.2 Constructores y sobrecarga
 
 - `Carta(int, int)` arma el código binario.
 - `Baraja()` construye y mezcla.
 - `Jugador(String)` y `Jugador(String, int)`: el primero reutiliza al segundo con `this(nombre, 0)`.
 - `Jugada(...)` es privado: solo se crea desde `mejorJugada()`.
 
-### 6.3 Herencia, abstracción y polimorfismo
+### 7.3 Herencia, abstracción y polimorfismo
 
 ```text
 Mano (abstracta)
@@ -559,15 +591,15 @@ private List<Jugador> jugadores = new ArrayList<>();
 
 Hay que distinguir herencia (`ManoJugador` **es una** `Mano`) de composición (`Jugador` **tiene una** `ManoJugador`).
 
-### 6.4 `@Override`
+### 7.4 `@Override`
 
 Se usa en `getMaximoCartas()`, `getEtiqueta()` y en los `toString()`. Ayuda a detectar errores de escritura y deja claro que el método viene de la superclase.
 
-### 6.5 Interfaces
+### 7.5 Interfaces
 
 No se crearon interfaces propias porque ninguna clase las necesita. Solo se usan las de Java: `List`, `Queue` y `ActionListener` para los botones.
 
-### 6.6 Colas (`Queue`)
+### 7.6 Colas (`Queue`)
 
 Una cola es una estructura FIFO: el primero que entra es el primero que sale. El proyecto la usa en dos lugares donde encaja de forma natural.
 
@@ -603,7 +635,7 @@ Funcionamiento de una ronda:
 
 No se usan colas donde no aportan: la lista de jugadores necesita índices para ubicar los asientos y el repartidor, las manos se leen por posición y los botes se pagan en el mismo ciclo en que se calculan.
 
-### 6.7 Relaciones entre clases
+### 7.7 Relaciones entre clases
 
 - `Jugador` tiene una `ManoJugador`: composición.
 - `MotorPartida` tiene una `ManoMesa` y una `Baraja`: composición.
@@ -615,9 +647,9 @@ Cada clase tiene una sola responsabilidad (alta cohesión) y se comunica con las
 
 ---
 
-## 7. Algoritmos
+## 8. Algoritmos
 
-### 7.1 Construcción de la baraja
+### 8.1 Construcción de la baraja
 
 ```text
 para valor desde 2 hasta 14:
@@ -629,7 +661,7 @@ pasar las cartas a la cola
 
 Resultado: 13 × 4 = 52 cartas, todas con un código distinto.
 
-### 7.2 Ronda de apuestas con cola
+### 8.2 Ronda de apuestas con cola
 
 ```text
 llenar la cola con los jugadores que pueden apostar
@@ -654,7 +686,7 @@ Ejemplo con tres jugadores A, B y C (repartidor A):
 - C iguala 10 más. A iguala 10 más.
 - La cola queda vacía y termina la ronda.
 
-### 7.3 Evaluación de jugadas
+### 8.3 Evaluación de jugadas
 
 De las 7 cartas disponibles se forman las C(7,5) = 21 combinaciones de 5, se evalúa cada una con `evaluarCinco()` y se conserva la mejor.
 
@@ -667,7 +699,7 @@ Si dos jugadas tienen la misma categoría se compara el desempate:
 
 Todas las comparaciones usan el valor de la carta (`carta >> 2`). El palo nunca desempata.
 
-### 7.4 Bote principal y botes paralelos
+### 8.4 Bote principal y botes paralelos
 
 En el showdown, `repartirBotes()` separa las fichas por **niveles**. Cada nivel es lo que apostó el jugador que menos puso entre los que siguen en la mano.
 
@@ -700,7 +732,7 @@ Cuando un nivel tiene un solo candidato, son fichas que nadie más pudo igualar 
 
 Si todos los demás se retiran no hay showdown: el único jugador que queda se lleva todo el pozo.
 
-### 7.5 Complejidad
+### 8.5 Complejidad
 
 | Algoritmo | Costo aproximado |
 |---|---|
@@ -713,7 +745,7 @@ El problema es pequeño y no necesita optimizaciones.
 
 ---
 
-## 8. Flujo completo de una mano
+## 9. Flujo completo de una mano
 
 1. El menú crea la partida con `configurarPartida()`.
 2. `PanelMesa` llama a `iniciarMano()`: baraja nueva, ciegas y 2 cartas por jugador.
@@ -727,7 +759,7 @@ El problema es pequeño y no necesita optimizaciones.
 
 ---
 
-## 9. Compilación y ejecución
+## 10. Compilación y ejecución
 
 Se necesita Java 21:
 
@@ -746,24 +778,24 @@ O manualmente:
 
 ```bash
 mkdir -p out
-javac -Xlint:all -d out poker/logica/*.java poker/interfaz/*.java
-java -cp out interfaz.Main
+javac -Xlint:all -cp "lib/*" -d out poker/logica/*.java poker/interfaz/*.java poker/datos/*.java
+java -cp "out:lib/*" interfaz.Main
 ```
 
-El juego debe ejecutarse desde la raíz del proyecto porque busca las imágenes en `poker/imagenes/` y los sonidos en `poker/audio/`.
+El driver de SQLite viene incluido en `lib/`, no hay que descargar nada. El juego debe ejecutarse desde la raíz del proyecto porque busca las imágenes en `poker/imagenes/` y crea la base de datos en `datos/poker.db`.
 
 ---
 
-## 10. Casos de prueba
+## 11. Casos de prueba
 
-### 10.1 Cartas
+### 11.1 Cartas
 
 - Las 52 cartas de la baraja tienen códigos distintos y menores a 64.
 - `getValor()` coincide con `codigo >> 2` y `getPalo()` con `codigo & 0b11`.
 - El As de tréboles da `111011.png` y el 2 de diamantes da `001000.png`.
 - Diamantes y corazones son rojos; picas y tréboles son negros.
 
-### 10.2 Evaluación de jugadas
+### 11.2 Evaluación de jugadas
 
 | Caso | Cartas de ejemplo | Resultado esperado |
 |---|---|---|
@@ -781,7 +813,7 @@ El juego debe ejecutarse desde la raíz del proyecto porque busca las imágenes 
 
 También: pareja de ases le gana a pareja de reyes; dos manos con los mismos valores y palos distintos empatan; entre 7 cartas se elige la mejor combinación.
 
-### 10.3 All-in y botes
+### 11.3 All-in y botes
 
 | Caso | Resultado esperado |
 |---|---|
@@ -793,28 +825,36 @@ También: pareja de ases le gana a pareja de reyes; dos manos con los mismos val
 | Subida bajo el mínimo, no múltiplo de 5 o sobre el máximo | Se rechaza con un mensaje. |
 | Miles de partidas con acciones al azar | La suma de fichas de la mesa nunca cambia y siempre hay un ganador. |
 
-### 10.4 Interfaz
+### 11.4 Interfaz
 
 - Partida de 3 jugadores todos all-in: la mesa avanza sola y muestra el resumen de los tres botes.
 - Una imagen de prueba llamada `111011.png` se carga como As de tréboles.
-- Ejecución sin imágenes y sin audio.
 - Compilación con `javac -Xlint:all` sin advertencias.
 
 Las pruebas se hicieron con programas temporales fuera del proyecto. No se agregó una clase de pruebas para mantener el proyecto con pocas clases.
 
+### 11.5 Base de datos
+
+- La primera ejecución crea `datos/poker.db` con las dos tablas y las 52 cartas.
+- `codigo = 59` retorna `As de treboles` y `111011.png`, coherente con `Carta.java`.
+- Reabrir la base de datos no duplica cartas.
+- `INSERT` y `GROUP BY`: las victorias registradas se consultan en el orden correcto.
+- `GestorImagenes` funciona con la base disponible y también si falla (las consultas retornan listas vacías y los paneles dibujan su color base).
+- El esquema se verificó con la CLI `sqlite3` (`.schema` y `SELECT`).
+
 ---
 
-## 11. Limitaciones conocidas
+## 12. Limitaciones conocidas
 
 - No hay inteligencia artificial ni juego en red: todos los jugadores son humanos y comparten la pantalla.
 - No se quema carta antes del flop, turn o river.
-- No se guardan partidas.
+- La base de datos guarda el ganador y las fichas finales de cada partida, no el detalle mano por mano.
 - Las ciegas son fijas (5 y 10).
 - Un all-in menor a la subida mínima reabre las apuestas.
 
 ---
 
-## 12. Glosario
+## 13. Glosario
 
 - **Bit:** dígito binario, 0 o 1.
 - **MSB / LSB:** bits más significativos (izquierda) y menos significativos (derecha).
@@ -833,3 +873,7 @@ Las pruebas se hicieron con programas temporales fuera del proyecto. No se agreg
 - **Color:** cinco cartas del mismo palo.
 - **Escalera:** cinco cartas consecutivas.
 - **FIFO:** primero en entrar, primero en salir. Es el comportamiento de la cola.
+- **SQLite:** base de datos embebida que vive en un solo archivo, sin servidor. Es el motor más difundido del mundo.
+- **JDBC:** la API estándar de Java (`java.sql`) para conectar programas a bases de datos. El driver `sqlite-jdbc` es el que habla con SQLite.
+- **Record:** clase inmutable de Java que solo transporta datos; se usa para las filas que retornan las consultas.
+- **Clave primaria:** columna (o columnas) que identifica de forma única cada fila de una tabla.

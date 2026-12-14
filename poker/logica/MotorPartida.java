@@ -117,10 +117,6 @@ public class MotorPartida {
         return ganadorPartida;
     }
 
-    public List<Jugador> getGanadoresMano() {
-        return new ArrayList<>(ganadoresMano);
-    }
-
     // retorna una linea de texto por cada bote repartido
     public List<String> getResumenBotes() {
         return new ArrayList<>(resumenBotes);
@@ -156,11 +152,6 @@ public class MotorPartida {
             return 0;
         }
         return jugador.getApuestaRonda() + jugador.getDinero();
-    }
-
-    // retorna el indice del jugador dentro de la lista
-    public int getIndiceJugador(Jugador jugador) {
-        return jugadores.indexOf(jugador);
     }
 
     // retorna la jugada de un jugador en el showdown

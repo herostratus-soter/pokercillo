@@ -26,18 +26,6 @@ public abstract class Mano {
         return new ArrayList<>(cartas);
     }
 
-    public int getCantidadCartas() {
-        return cartas.size();
-    }
-
-    public boolean estaLlena() {
-        return cartas.size() >= getMaximoCartas();
-    }
-
-    public boolean estaVacia() {
-        return cartas.isEmpty();
-    }
-
     // deja la mano vacia para una nueva ronda
     public void limpiar() {
         cartas.clear();

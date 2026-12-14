@@ -1,3 +1,20 @@
+# compilado
 out/
 *.class
+
+# base de datos generada al ejecutar
+/datos/
+
+# informe: se entrega aparte, no forma parte del codigo
+/informe/
+
+# arte fuente (Krita y SVG) de las cartas
+/arte/
+
+# basura de LaTeX por si se compila fuera de informe/
 *.log
+*.aux
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

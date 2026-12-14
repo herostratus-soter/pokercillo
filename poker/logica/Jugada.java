@@ -33,20 +33,12 @@ public class Jugada {
     }
 
     // getters
-    public int getTipo() {
-        return tipo;
-    }
-
     public String getNombre() {
         return nombre;
     }
 
     public List<Carta> getCartas() {
         return new ArrayList<>(cartas);
-    }
-
-    public int[] getDesempate() {
-        return desempate.clone();
     }
 
     // busca la mejor jugada entre cinco o mas cartas

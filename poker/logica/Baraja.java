@@ -36,9 +36,4 @@ public class Baraja {
     public Carta tomarCarta() {
         return cartas.poll();
     }
-
-    // getter
-    public int getCantidadCartas() {
-        return cartas.size();
-    }
 }

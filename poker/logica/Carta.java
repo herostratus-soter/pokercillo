@@ -37,11 +37,6 @@ public class Carta {
         return codigo & 0b11;
     }
 
-    // los palos 00 y 01 son rojos, los palos 10 y 11 son negros
-    public boolean esRoja() {
-        return getPalo() < 2;
-    }
-
     // retorna el nombre de la carta segun su valor
     public String getNombre() {
         int valor = getValor();
@@ -60,10 +55,6 @@ public class Carta {
         return String.valueOf(valor);
     }
 
-    public String getNombrePalo() {
-        return NOMBRES_PALOS[getPalo()];
-    }
-
     // retorna el nombre de la imagen: los 6 bits en texto, por ejemplo 111011.png
     public String getNombreArchivo() {
         String bits = Integer.toBinaryString(codigo);
@@ -76,6 +67,6 @@ public class Carta {
     // permite imprimir la carta de forma legible
     @Override
     public String toString() {
-        return getNombre() + " de " + getNombrePalo();
+        return getNombre() + " de " + NOMBRES_PALOS[getPalo()];
     }
 }

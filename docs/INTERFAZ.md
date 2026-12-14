@@ -9,10 +9,8 @@ Características principales:
 - De 2 a 6 jugadores humanos.
 - Solo se ve la mano del jugador activo.
 - En el showdown se revelan las manos de los jugadores que siguen en la mano.
-- Pantalla completa con resolución lógica de 1920x1080.
-- Animaciones de reparto, cartas comunitarias, fichas y ganador.
-- Música y efectos opcionales en formato WAV.
-- El juego funciona aunque las imágenes o los audios no existan, usando dibujos provisionales.
+- La ventana mide 1280x720 y arranca maximizada; el dibujo se escala según su tamaño.
+- Las 57 imágenes PNG están incluidas en `poker/imagenes/`.
 - Al finalizar una partida se puede volver al menú principal.
 
 ## 2. Estructura de la interfaz
@@ -23,11 +21,10 @@ poker/interfaz/
 ├── VentanaPoker.java
 ├── PanelMenu.java
 ├── PanelMesa.java
-├── GestorImagenes.java
-└── ReproductorAudio.java
+└── GestorImagenes.java
 ```
 
-La lógica está separada en `poker/logica`. La interfaz no modifica directamente las listas, las manos ni las fichas: solo llama a los métodos públicos de `MotorPartida` y dibuja el estado que devuelve.
+La lógica está separada en `poker/logica` y el acceso a la base de datos en `poker/datos`. La interfaz no modifica directamente las listas, las manos ni las fichas: solo llama a los métodos públicos de `MotorPartida` y dibuja el estado que devuelve. De la base de datos solo consulta el catálogo de cartas y el histórico de victorias, y guarda el ganador de cada partida.
 
 ## 3. Clases de la interfaz
 
@@ -44,16 +41,10 @@ Archivo: `VentanaPoker.java`
 Responsabilidades:
 
 - Crear la ventana principal.
-- Crear una sola vez el `GestorImagenes` y el `ReproductorAudio` que comparten los paneles.
+- Crear una sola vez el `BaseDatos` y el `GestorImagenes` que comparten los paneles.
 - Cambiar entre el menú y la mesa con `CardLayout`.
 - Iniciar una partida con los datos del menú.
-- Controlar la pantalla completa y el modo ventana.
-- Detener el audio y las animaciones al volver al menú.
-
-Teclas:
-
-- `F11`: alterna pantalla completa.
-- `ESC`: sale de pantalla completa.
+- Refrescar el histórico de victorias al volver al menú.
 
 ### 3.3 PanelMenu
 
@@ -66,6 +57,8 @@ Es el menú inicial. Permite:
 - Escribir las fichas iniciales de cada jugador.
 - Iniciar la partida.
 - Salir del programa.
+
+Además muestra en una línea inferior el **histórico de victorias** guardado en la base de datos (consulta `SELECT ... GROUP BY ganador`). El método `actualizarHistorial()` se llama al crear el menú y cada vez que se vuelve a él desde la mesa.
 
 Validaciones:
 
@@ -85,10 +78,11 @@ Es el panel más importante de la interfaz. Se encarga de:
 - Mostrar el nombre, las fichas, la apuesta y el estado de cada jugador (retirado o all in).
 - Mostrar el turno actual y la fase de la mano.
 - Recibir los clics de los botones mediante `ActionListener`.
-- Ejecutar las animaciones con `javax.swing.Timer`.
+- Avanzar las fases comunitarias con un ciclo sobre `avanzarFase()` cuando la ronda termina.
 - Mostrar el resumen de los botes (principal y paralelos) y el final de la partida.
+- Cuando la partida termina, guardar al ganador en la base de datos con `registrarResultado()` antes de volver al menú.
 
-Los cuatro botones de acción pasan por un mismo método, `hacerAccion()`, que llama al motor y lanza la animación de fichas. Las validaciones de la subida (rango y múltiplos de 5) las hace `MotorPartida`; el panel solo muestra el mensaje que devuelve.
+Los cuatro botones de acción pasan por un mismo método, `hacerAccion()`, que llama al motor. Las validaciones de la subida (rango y múltiplos de 5) las hace `MotorPartida`; el panel solo muestra el mensaje que devuelve.
 
 Botones:
 
@@ -100,7 +94,6 @@ Botones:
 | `retirarse` | Retira al jugador actual de la mano. |
 | `siguiente mano` | Prepara la siguiente mano o vuelve al menú si la partida terminó. |
 | `menu` | Pregunta si se quiere abandonar la partida y volver al menú. |
-| `sonido` | Activa o desactiva la música y los efectos. |
 
 ### 3.5 GestorImagenes
 
@@ -108,29 +101,15 @@ Archivo: `GestorImagenes.java`
 
 Carga todas las imágenes una sola vez, al crearse, con `ImageIO`. No usa diccionarios.
 
-Las 52 cartas se cargan con dos ciclos (valores y palos) y se guardan en un arreglo `Image[64]`. El índice de cada carta es su código binario de 6 bits, y el nombre del archivo es ese mismo código escrito como texto:
+Recibe el `BaseDatos` y lee de él el catálogo: para cada carta consulta la tabla `cartas` (el código es el índice del arreglo `Image[64]` y la columna `archivo` da el nombre del PNG). Las rutas de mesa, reverso, ficha, dealer y fondo de menú son fijas: `poker/imagenes/` más el nombre:
 
 ```java
-for (int valor = 2; valor <= Carta.AS; valor++) {
-    for (int palo = 0; palo < 4; palo++) {
-        Carta carta = new Carta(valor, palo);
-        cartas[carta.getCodigo()] = cargar(carta.getNombreArchivo());
-    }
+for (RegistroCarta registro : baseDatos.getCartas()) {
+    cartas[registro.codigo()] = cargar(CARPETA + registro.archivo());
 }
 ```
 
-Si una imagen no existe queda en `null` y el panel dibuja una carta, una ficha o una mesa provisional. Esto permite probar la interfaz antes de tener todo el arte.
-
-### 3.6 ReproductorAudio
-
-Archivo: `ReproductorAudio.java`
-
-Reproduce archivos WAV con `javax.sound.sampled.Clip`.
-
-- La música de ambiente se reproduce en bucle.
-- Los efectos se reproducen una vez.
-- Si el archivo no existe, no se muestra ningún error.
-- El botón `sonido` cambia entre activado y silenciado.
+Si una imagen no existe queda en `null` y el panel no la dibuja; los paneles tienen un color base para ese caso. Esto permite que el juego funcione aunque la base falle (las consultas retornan listas vacías o `null`). La explicación de la codificación está en la sección 2 de [DOCUMENTACION.md](DOCUMENTACION.md) y el detalle de la base en [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
 
 ## 4. Comunicación con la lógica
 
@@ -143,9 +122,11 @@ La interfaz usa `MotorPartida` de esta forma:
 - Si todos están all in, la cola sigue vacía después de repartir y la interfaz avanza sola hasta el showdown.
 - Al terminar la mano, la interfaz dibuja las líneas de `getResumenBotes()`.
 - Al terminar la mano, la interfaz llama a `siguienteMano()`.
+- Cuando la partida termina, la interfaz guarda al ganador en la base de datos con `registrarResultado()`.
+- El menú lee el histórico de victorias con `getVictorias()` y lo refresca al volver a él.
 - La interfaz lee el estado con getters como `getJugadores()`, `getPozo()`, `getFase()`, `getJugadorActual()` y `getMesa()`.
 
-La lógica no conoce Swing, botones, imágenes ni animaciones. Esto mantiene el motor fácil de probar y de explicar.
+La lógica no conoce Swing, botones, imágenes ni base de datos. Esto mantiene el motor fácil de probar y de explicar.
 
 ## 5. Flujo de una partida
 
@@ -154,42 +135,30 @@ La lógica no conoce Swing, botones, imágenes ni animaciones. Esto mantiene el 
 3. Se crea la partida y se reparten las cartas.
 4. Se muestra la mano del jugador activo.
 5. El jugador elige igualar, subir, all in o retirarse.
-6. Se animan las fichas hacia el pozo.
+6. Las fichas del jugador se descuentan y se suman al pozo dentro del motor.
 7. Si la ronda termina, se avanza al flop, turn o river.
 8. Si queda un solo jugador, gana sin showdown.
 9. Si hay showdown, se revelan las manos y se muestra la mejor jugada.
 10. Se reparten el bote principal y los botes paralelos, y se habilita la siguiente mano.
-11. Cuando queda un solo jugador, se muestra el ganador y se vuelve al menú.
+11. Cuando queda un solo jugador, se muestra el ganador, se guarda en la base de datos y se vuelve al menú, que ya muestra el histórico actualizado.
 
-## 6. Animaciones
+## 6. Avance automático de fases
 
-Las animaciones usan un `Timer` de Swing. No se usan hilos manuales ni `Thread.sleep()`.
+Cuando la ronda de apuestas termina (`isRondaTerminada()`) el panel avanza de fase con un ciclo simple sobre `avanzarFase()`: se reparten flop, turn y river hasta el showdown o hasta quedar un solo jugador. No hay `Timer`, hilos ni `Thread.sleep()`: el ciclo termina solo porque cada `avanzarFase()` repone la cola de turnos o cierra la mano.
 
-Se anima lo siguiente:
-
-- Reparto de cartas desde el centro hacia los jugadores.
-- Aparición del flop, turn y river.
-- Movimiento de fichas hacia el pozo.
-- Movimiento del pozo hacia el ganador.
-- Aparición del resultado de la mano.
-
-Mientras hay una animación activa, los botones de acción se deshabilitan para evitar acciones dobles.
-
-La animación se calcula con tiempo real, no con una cantidad fija de cuadros. Así termina en el tiempo previsto incluso si el computador dibuja pocos cuadros por segundo.
+Si todos los jugadores están all in nadie puede actuar, la cola queda vacía en cada fase y el ciclo reparte todas las cartas comunitarias seguidas hasta el showdown.
 
 ## 7. Resolución y escalado
 
-La interfaz usa una resolución lógica de 1920x1080.
+La ventana mide 1280x720, arranca maximizada y admite un mínimo de 1024x600.
 
-- El tablero se dibuja en ese tamaño lógico.
-- Las cartas, fichas, textos y botones se escalan según el tamaño real de la ventana.
-- Si la pantalla tiene otra proporción, se agregan bandas negras para no deformar la mesa.
-- En pantalla completa se usa el monitor principal.
+- Cartas y fichas se dibujan con un factor `escala = min(ancho/1280, alto/720)`, de modo que el diseño se mantiene proporcional al tamaño real.
+- Las imágenes de fondo (mesa y menú) se estiran al tamaño del panel.
 - En modo ventana se puede redimensionar la ventana.
 
-## 8. Imágenes necesarias
+## 8. Imágenes
 
-Todas las imágenes van en una sola carpeta: `poker/imagenes/`. Son PNG.
+Todas las imágenes están en una sola carpeta: `poker/imagenes/`. Son PNG y se suben al repositorio, generadas al tamaño recomendado de esta guía y con el mismo nombre que usa la base de datos (el código binario, para las cartas).
 
 ### 8.1 Mesa y elementos generales
 
@@ -199,7 +168,7 @@ Todas las imágenes van en una sola carpeta: `poker/imagenes/`. Son PNG.
 | `reverso.png` | 600x840 | Reverso de las cartas |
 | `ficha.png` | 256x256 | Ficha única; los valores se dibujan con texto |
 | `dealer.png` | 128x128 | Botón del repartidor |
-| `fondo_menu.png` | 1920x1080 | Opcional |
+| `fondo_menu.png` | 1920x1080 | Fondo del menú |
 
 Se recomienda no incluir textos, botones ni cartas dentro de `mesa.png`.
 
@@ -244,24 +213,11 @@ La explicación completa de la codificación está en la sección 2 de [DOCUMENT
 - 1 mesa.
 - 1 ficha.
 - 1 botón de repartidor.
-- 1 fondo de menú opcional.
+- 1 fondo de menú.
 
-No se necesitan avatares ni retratos de jugadores.
+Total: 57 imágenes, todas incluidas en el repositorio. No se necesitan avatares ni retratos de jugadores.
 
-## 9. Audio opcional
-
-Archivos WAV recomendados:
-
-```text
-poker/audio/ambiente.wav
-poker/audio/repartir.wav
-poker/audio/ficha.wav
-poker/audio/ganar.wav
-```
-
-El juego funciona sin estos archivos. No se usa MP3 para evitar librerías externas.
-
-## 10. Compilación y ejecución
+## 9. Compilación y ejecución
 
 Desde la raíz del proyecto:
 
@@ -274,33 +230,34 @@ Manualmente:
 
 ```bash
 mkdir -p out
-javac -Xlint:all -d out poker/logica/*.java poker/interfaz/*.java
-java -cp out interfaz.Main
+javac -Xlint:all -cp "lib/*" -d out poker/logica/*.java poker/interfaz/*.java poker/datos/*.java
+java -cp "out:lib/*" interfaz.Main
 ```
 
-El juego debe ejecutarse desde la raíz del proyecto para que encuentre `poker/imagenes/` y `poker/audio/`.
+El juego debe ejecutarse desde la raíz del proyecto para que encuentre `poker/imagenes/`.
 
-## 11. Pruebas realizadas
+## 10. Pruebas realizadas
 
 - Partidas de 2, 3, 4 y 6 jugadores.
 - Igualar, subir, re-subir, all in y retirarse.
 - Todos los jugadores all in: la mesa avanza sola hasta el showdown.
 - Resumen con bote principal y botes paralelos.
-- Carga de una carta con nombre binario (`111011.png`).
+- Las 52 cartas se cargan desde la tabla `cartas` de la base de datos (el código binario es el índice del arreglo de imágenes).
+- El menú muestra el histórico de victorias y se refresca al volver de una partida terminada.
+- Al terminar una partida, el ganador queda guardado en la tabla `resultados`.
 - Rondas completas hasta showdown.
 - Reparto de pozo y empate.
 - Eliminación de jugadores y final de partida.
 - Cambio de mano y rotación del repartidor.
 - Menú con validación de nombres, fichas y múltiplos de 5.
-- Animaciones y botones deshabilitados durante una animación.
-- Ejecución sin imágenes y sin audio.
+- Ciclo de fases: con todos all in, la mano avanza sola hasta el showdown.
 - Compilación con `javac -Xlint:all` sin advertencias.
 
-## 12. Limitaciones
+## 11. Limitaciones
 
 - Todos los jugadores juegan en el mismo computador.
 - No hay inteligencia artificial.
-- No se guardan partidas.
+- La base de datos guarda el ganador y las fichas finales de cada partida, no el detalle mano por mano.
 - No se quema una carta antes del flop, turn o river.
 - La privacidad es limitada porque todos comparten la misma pantalla.
 - La configuración de ciegas sigue fija en 5 y 10.

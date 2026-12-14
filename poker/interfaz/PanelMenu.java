@@ -6,12 +6,10 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.Image;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
@@ -28,8 +26,9 @@ import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
+import datos.RegistroVictoria;
 
-// menu para crear los jugadores de la partida
+// menu inicial para configurar jugadores e iniciar la partida
 @SuppressWarnings({"serial", "this-escape"})
 public class PanelMenu extends JPanel implements ActionListener {
 
@@ -38,21 +37,22 @@ public class PanelMenu extends JPanel implements ActionListener {
 
     private JSpinner spinnerJugadores;
     private JPanel panelCampos;
-    private JTextField[] nombres;
-    private JTextField[] dineros;
+    private JTextField[] nombres = new JTextField[0];
+    private JTextField[] dineros = new JTextField[0];
 
     private JButton botonJugar;
     private JButton botonSalir;
+    private JLabel historial;
 
     public PanelMenu(VentanaPoker ventana) {
         this.ventana = ventana;
         this.imagenes = ventana.getImagenes();
-        this.nombres = new JTextField[0];
-        this.dineros = new JTextField[0];
 
         setLayout(new BorderLayout());
-        setOpaque(true);
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        // color base del panel por si falta la imagen de fondo
+        setBackground(new Color(10, 42, 34));
 
         JPanel centro = new JPanel(new GridBagLayout());
         centro.setOpaque(false);
@@ -61,32 +61,27 @@ public class PanelMenu extends JPanel implements ActionListener {
         caja.setOpaque(false);
         caja.setLayout(new BoxLayout(caja, BoxLayout.Y_AXIS));
 
-        JLabel titulo = new JLabel("POKER");
-        titulo.setFont(new Font("SansSerif", Font.BOLD, 68));
+        JLabel titulo = new JLabel("POKER DESTILADO");
+        titulo.setFont(new Font("SansSerif", Font.BOLD, 56));
         titulo.setForeground(new Color(245, 215, 120));
         titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel subtitulo = new JLabel("texas hold'em para jugar en un solo computador");
-        subtitulo.setFont(new Font("SansSerif", Font.PLAIN, 20));
+        JLabel subtitulo = new JLabel("Texas Hold'em para 2 a 6 jugadores");
+        subtitulo.setFont(new Font("SansSerif", Font.PLAIN, 18));
         subtitulo.setForeground(new Color(220, 225, 230));
         subtitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         caja.add(titulo);
         caja.add(Box.createVerticalStrut(6));
         caja.add(subtitulo);
-        caja.add(Box.createVerticalStrut(28));
+        caja.add(Box.createVerticalStrut(24));
 
-        JPanel filaCantidad = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 8));
+        JPanel filaCantidad = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 6));
         filaCantidad.setOpaque(false);
-
-        JLabel etiquetaCantidad = new JLabel("jugadores:");
-        etiquetaCantidad.setFont(new Font("SansSerif", Font.BOLD, 20));
-        etiquetaCantidad.setForeground(Color.WHITE);
-
+        JLabel etiquetaCantidad = crearEtiqueta("Jugadores:");
         spinnerJugadores = new JSpinner(new SpinnerNumberModel(2, 2, 6, 1));
         spinnerJugadores.setFont(new Font("SansSerif", Font.PLAIN, 18));
-        spinnerJugadores.setPreferredSize(new Dimension(80, 36));
-
+        spinnerJugadores.setPreferredSize(new Dimension(75, 34));
         filaCantidad.add(etiquetaCantidad);
         filaCantidad.add(spinnerJugadores);
         caja.add(filaCantidad);
@@ -94,132 +89,127 @@ public class PanelMenu extends JPanel implements ActionListener {
 
         panelCampos = new JPanel(new GridLayout(0, 3, 12, 8));
         panelCampos.setOpaque(false);
-        panelCampos.setMaximumSize(new Dimension(760, 320));
+        panelCampos.setMaximumSize(new Dimension(720, 300));
         panelCampos.setAlignmentX(Component.CENTER_ALIGNMENT);
         caja.add(panelCampos);
         caja.add(Box.createVerticalStrut(20));
 
-        JPanel filaBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+        JPanel filaBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 8));
         filaBotones.setOpaque(false);
-
-        botonJugar = crearBoton("jugar");
-        botonSalir = crearBoton("salir");
-
-        botonJugar.addActionListener(this);
-        botonSalir.addActionListener(this);
-
+        botonJugar = crearBoton("Jugar");
+        botonSalir = crearBoton("Salir");
         filaBotones.add(botonJugar);
         filaBotones.add(botonSalir);
         caja.add(filaBotones);
+
+        historial = new JLabel("");
+        historial.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        historial.setForeground(new Color(185, 190, 195));
+        historial.setAlignmentX(Component.CENTER_ALIGNMENT);
+        caja.add(Box.createVerticalStrut(8));
+        caja.add(historial);
 
         centro.add(caja);
         add(centro, BorderLayout.CENTER);
 
         spinnerJugadores.addChangeListener(new ChangeListener() {
+            @Override
             public void stateChanged(ChangeEvent evento) {
                 reconstruirCampos();
             }
         });
 
         reconstruirCampos();
+        actualizarHistorial();
+    }
+
+    public void actualizarHistorial() {
+        List<RegistroVictoria> victorias = ventana.getBaseDatos().getVictorias();
+        if (victorias.isEmpty()) {
+            historial.setText("Aun no hay partidas guardadas en la base de datos");
+            return;
+        }
+
+        StringBuilder texto = new StringBuilder("Historial de victorias: ");
+        for (int i = 0; i < victorias.size(); i++) {
+            if (i > 0) {
+                texto.append("  |  ");
+            }
+            texto.append(victorias.get(i).nombre()).append(": ").append(victorias.get(i).victorias());
+        }
+        historial.setText(texto.toString());
     }
 
     private JButton crearBoton(String texto) {
         JButton boton = new JButton(texto);
-        boton.setFont(new Font("SansSerif", Font.BOLD, 20));
+        boton.setFont(new Font("SansSerif", Font.BOLD, 18));
         boton.setBackground(new Color(42, 48, 56));
         boton.setForeground(Color.WHITE);
         boton.setFocusPainted(false);
-        boton.setPreferredSize(new Dimension(180, 52));
+        boton.setPreferredSize(new Dimension(170, 48));
+        boton.addActionListener(this);
         return boton;
     }
 
-    // vuelve a crear los campos cuando cambia la cantidad de jugadores
-    private void reconstruirCampos() {
-        String[] nombresPrevios = leerTextos(nombres);
-        String[] dinerosPrevios = leerTextos(dineros);
-
-        int cantidad = (Integer) spinnerJugadores.getValue();
-        nombres = new JTextField[cantidad];
-        dineros = new JTextField[cantidad];
-
-        panelCampos.removeAll();
-        panelCampos.add(etiqueta("jugador"));
-        panelCampos.add(etiqueta("nombre"));
-        panelCampos.add(etiqueta("fichas"));
-
-        for (int i = 0; i < cantidad; i++) {
-            JLabel numero = etiqueta(String.valueOf(i + 1));
-
-            JTextField campoNombre = new JTextField();
-            JTextField campoDinero = new JTextField();
-
-            estiloCampo(campoNombre);
-            estiloCampo(campoDinero);
-
-            if (i < nombresPrevios.length) {
-                campoNombre.setText(nombresPrevios[i]);
-            } else {
-                campoNombre.setText("jugador " + (i + 1));
-            }
-
-            if (i < dinerosPrevios.length) {
-                campoDinero.setText(dinerosPrevios[i]);
-            } else {
-                campoDinero.setText("500");
-            }
-
-            nombres[i] = campoNombre;
-            dineros[i] = campoDinero;
-
-            panelCampos.add(numero);
-            panelCampos.add(campoNombre);
-            panelCampos.add(campoDinero);
-        }
-
-        panelCampos.revalidate();
-        panelCampos.repaint();
-    }
-
-    private JLabel etiqueta(String texto) {
+    private JLabel crearEtiqueta(String texto) {
         JLabel etiqueta = new JLabel(texto);
         etiqueta.setFont(new Font("SansSerif", Font.BOLD, 18));
         etiqueta.setForeground(new Color(235, 238, 240));
         return etiqueta;
     }
 
-    private void estiloCampo(JTextField campo) {
-        campo.setFont(new Font("SansSerif", Font.PLAIN, 18));
+    private JTextField crearCampo(String texto) {
+        JTextField campo = new JTextField(texto);
+        campo.setFont(new Font("SansSerif", Font.PLAIN, 17));
         campo.setBackground(new Color(30, 34, 40));
         campo.setForeground(Color.WHITE);
         campo.setCaretColor(Color.WHITE);
         campo.setBorder(BorderFactory.createLineBorder(new Color(100, 105, 110)));
+        return campo;
     }
 
-    // copia el texto de cada campo a un arreglo
-    private String[] leerTextos(JTextField[] campos) {
-        String[] valores = new String[campos.length];
-        for (int i = 0; i < campos.length; i++) {
-            valores[i] = campos[i].getText();
+    private void reconstruirCampos() {
+        JTextField[] previosNombres = nombres;
+        JTextField[] previosDineros = dineros;
+
+        int cantidad = (Integer) spinnerJugadores.getValue();
+        nombres = new JTextField[cantidad];
+        dineros = new JTextField[cantidad];
+
+        panelCampos.removeAll();
+        panelCampos.add(crearEtiqueta("Jugador"));
+        panelCampos.add(crearEtiqueta("Nombre"));
+        panelCampos.add(crearEtiqueta("Fichas"));
+
+        for (int i = 0; i < cantidad; i++) {
+            String nombre = i < previosNombres.length ? previosNombres[i].getText() : "jugador " + (i + 1);
+            String dinero = i < previosDineros.length ? previosDineros[i].getText() : "500";
+
+            nombres[i] = crearCampo(nombre);
+            dineros[i] = crearCampo(dinero);
+
+            panelCampos.add(crearEtiqueta(String.valueOf(i + 1)));
+            panelCampos.add(nombres[i]);
+            panelCampos.add(dineros[i]);
         }
-        return valores;
+
+        panelCampos.revalidate();
+        panelCampos.repaint();
     }
 
-    // valida los datos y comienza la partida
     private void jugar() {
         List<String> listaNombres = new ArrayList<>();
         int[] listaDineros = new int[nombres.length];
 
         for (int i = 0; i < nombres.length; i++) {
             String nombre = nombres[i].getText().trim();
-            if (nombre.length() == 0) {
-                JOptionPane.showMessageDialog(this, "el nombre del jugador " + (i + 1) + " esta vacio");
+            if (nombre.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "El nombre del jugador " + (i + 1) + " esta vacio");
                 return;
             }
-
-            for (int j = 0; j < listaNombres.size(); j++) {
-                if (listaNombres.get(j).equalsIgnoreCase(nombre)) {
-                    JOptionPane.showMessageDialog(this, "los nombres deben ser diferentes");
+            for (String existente : listaNombres) {
+                if (existente.equalsIgnoreCase(nombre)) {
+                    JOptionPane.showMessageDialog(this, "Los nombres deben ser diferentes");
                     return;
                 }
             }
@@ -228,17 +218,11 @@ public class PanelMenu extends JPanel implements ActionListener {
             try {
                 dinero = Integer.parseInt(dineros[i].getText().trim());
             } catch (NumberFormatException e) {
-                JOptionPane.showMessageDialog(this, "el dinero del jugador " + (i + 1) + " no es un numero");
+                JOptionPane.showMessageDialog(this, "El dinero del jugador " + (i + 1) + " no es un numero");
                 return;
             }
-
-            if (dinero < 10) {
-                JOptionPane.showMessageDialog(this, "el dinero minimo es 10 fichas");
-                return;
-            }
-
-            if (dinero % 5 != 0) {
-                JOptionPane.showMessageDialog(this, "el dinero debe ser multiplo de 5");
+            if (dinero < 10 || dinero % 5 != 0) {
+                JOptionPane.showMessageDialog(this, "Las fichas iniciales deben ser >= 10 y multiplo de 5");
                 return;
             }
 
@@ -249,6 +233,7 @@ public class PanelMenu extends JPanel implements ActionListener {
         ventana.iniciarJuego(listaNombres, listaDineros);
     }
 
+    @Override
     public void actionPerformed(ActionEvent evento) {
         if (evento.getSource() == botonJugar) {
             jugar();
@@ -257,23 +242,12 @@ public class PanelMenu extends JPanel implements ActionListener {
         }
     }
 
+    @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-
-        Graphics2D g2 = (Graphics2D) g.create();
         Image fondo = imagenes.getFondoMenu();
         if (fondo != null) {
-            g2.drawImage(fondo, 0, 0, getWidth(), getHeight(), null);
-        } else {
-            GradientPaint degradado = new GradientPaint(
-                    0, 0, new Color(10, 45, 35),
-                    getWidth(), getHeight(), new Color(5, 20, 25));
-            g2.setPaint(degradado);
-            g2.fillRect(0, 0, getWidth(), getHeight());
-
-            g2.setColor(new Color(20, 85, 65));
-            g2.fillOval(-200, getHeight() - 320, getWidth() + 400, 500);
+            g.drawImage(fondo, 0, 0, getWidth(), getHeight(), null);
         }
-        g2.dispose();
     }
 }
