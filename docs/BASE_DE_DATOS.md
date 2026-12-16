@@ -42,7 +42,12 @@ La base de datos es el archivo `datos/poker.db`. Se crea **sola** la primera vez
 3. Ejecuta `CREATE TABLE IF NOT EXISTS` para las dos tablas: si ya existen, no las toca.
 4. Siembra los datos iniciales con `INSERT OR IGNORE`: en cada arranque intenta insertar, pero las filas cuya clave primaria ya existe (las 52 cartas) no se duplican. El historial de `resultados`, en cambio, sí crece con cada partida.
 
-La carpeta `datos/` está en `.gitignore`: el archivo de la base es un dato generado en cada computador, como `out/`. Lo que sí va al repositorio es el driver (`lib/`) y el código (`poker/datos/`).
+El archivo `datos/poker.db` lo genera el propio programa al arrancar, por eso se ignora como `out/`. Aun así el repositorio incluye dos muestras en `datos/`:
+
+- `poker.db`: la base lista para abrir, con el historial de ejemplo que aparece en el menú.
+- `poker.sql`: el mismo esquema y las mismas filas en texto (`CREATE TABLE` e `INSERT`), para revisarlas directamente desde GitHub.
+
+Ninguna de las dos es la fuente de verdad: el esquema y la siembra de las 52 cartas viven en `BaseDatos.java`, y si los archivos se borran se regeneran al arrancar. Lo que también va al repositorio es el driver (`lib/`) y el código (`poker/datos/`).
 
 ## 4. Esquema de las tablas
 

@@ -12,7 +12,7 @@ rm -f .manifest
 
 # si esta el compilador cruzado, se regenera tambien el lanzador de windows
 if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
-    x86_64-w64-mingw32-gcc -O2 -mwindows -o pokercillo.exe windows/launcher.c
+    x86_64-w64-mingw32-gcc -O2 -mwindows -Wl,--no-insert-timestamp -o pokercillo.exe windows/launcher.c
     echo "compilacion lista en out, pokercillo.jar y pokercillo.exe"
 else
     echo "compilacion lista en out y pokercillo.jar (sin mingw no se regenera pokercillo.exe)"

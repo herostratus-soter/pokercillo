@@ -110,7 +110,9 @@ El juego usa SQLite (archivo `datos/poker.db`, se crea solo la primera vez) a tr
 - `cartas`: las 52 cartas con su código de 6 bits, nombre y archivo.
 - `resultados`: el histórico de partidas ganadas; el menú muestra las victorias por jugador.
 
-Si la base falla, el juego sigue con su color base. Los detalles están en [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md). La carpeta `datos/` no se sube al repositorio porque se regenera sola.
+Si la base falla, el juego sigue con su color base. Los detalles están en [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md).
+
+En `datos/` viajan dos muestras versionadas: `poker.db` (la base lista para abrir, con el historial de ejemplo que muestra el menú) y `poker.sql` (las mismas tablas y filas en texto, para revisarlas desde GitHub). Si se borran, el juego las vuelve a crear solo al arrancar. Ojo: la carpeta `datos/` de la base no es el paquete `poker/datos/` del código.
 
 ## Documentación
 
@@ -128,7 +130,7 @@ Si la base falla, el juego sigue con su color base. Los detalles están en [docs
 │   ├── datos/
 │   └── imagenes/
 ├── lib/                  driver sqlite-jdbc
-├── datos/                poker.db (generada al ejecutar)
+├── datos/                poker.db y poker.sql (muestra versionada)
 ├── docs/
 ├── informe/              informe_poker.pdf
 ├── windows/              launcher.c del ejecutable

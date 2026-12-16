@@ -2,8 +2,11 @@
 out/
 *.class
 
-# base de datos generada al ejecutar
-/datos/
+# base de datos: el .db se regenera al ejecutar, pero se versiona una muestra
+# (poker.db lista para usar y poker.sql legible para revisar en GitHub)
+/datos/*
+!/datos/poker.db
+!/datos/poker.sql
 
 # del informe solo se versiona el PDF; el tex, cls, bst y script son slop local
 /informe/*
@@ -19,3 +22,6 @@ out/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# respaldos de editores (krita, gedit, etc.)
+*~
