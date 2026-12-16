@@ -23,7 +23,6 @@ public class GestorImagenes {
     private Image reverso;
     private Image ficha;
     private Image dealer;
-    private Image fondoMenu;
 
     public GestorImagenes(BaseDatos baseDatos) {
         // cada carta de la tabla cartas guarda el archivo con su codigo binario
@@ -35,7 +34,6 @@ public class GestorImagenes {
         reverso = cargar(CARPETA + "reverso.png");
         ficha = cargar(CARPETA + "ficha.png");
         dealer = cargar(CARPETA + "dealer.png");
-        fondoMenu = cargar(CARPETA + "fondo_menu.png");
     }
 
     public Image getCarta(Carta carta) {
@@ -59,10 +57,6 @@ public class GestorImagenes {
 
     public Image getDealer() {
         return dealer;
-    }
-
-    public Image getFondoMenu() {
-        return fondoMenu;
     }
 
     // carga un archivo png; si la ruta es null o el archivo no existe, retorna null

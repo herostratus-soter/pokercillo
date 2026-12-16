@@ -245,7 +245,7 @@ public class PanelMenu extends JPanel implements ActionListener {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Image fondo = imagenes.getFondoMenu();
+        Image fondo = imagenes.getMesa();
         if (fondo != null) {
             g.drawImage(fondo, 0, 0, getWidth(), getHeight(), null);
         }

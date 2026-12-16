@@ -13,7 +13,7 @@ Cada carta se guarda en un número de 6 bits: los 4 de la izquierda son el valor
 
 ## Requisitos
 
-- Java 21.
+- Java 21 (Linux o Windows).
 - Sistema Arch Linux o CachyOS para el comando de instalación.
 - La única librería (driver JDBC de SQLite) ya está en `lib/`; no hay que descargar nada.
 
@@ -45,6 +45,18 @@ mkdir -p out
 javac -Xlint:all -cp "lib/*" -d out poker/logica/*.java poker/interfaz/*.java poker/datos/*.java
 java -cp "out:lib/*" interfaz.Main
 ```
+
+`compilar.sh` además genera `pokercillo.jar` (las clases compiladas) y, si está instalado el compilador cruzado `mingw-w64-gcc`, regenera el lanzador `pokercillo.exe`.
+
+### Windows
+
+El repositorio ya trae `pokercillo.exe`, así que no hay que compilar nada:
+
+1. Descarga el ZIP del repositorio y descomprímelo.
+2. Verifica que tengas Java 21 instalado (`java -version`).
+3. Doble clic en `pokercillo.exe`.
+
+El lanzador abre `pokercillo.jar` usando la carpeta del proyecto como directorio de trabajo, por eso encuentra `poker/imagenes/` y puede crear `datos/poker.db` la primera vez. En Linux se sigue usando `./compilar.sh` y `./ejecutar.sh`.
 
 ## Controles
 
@@ -78,7 +90,7 @@ Simplificaciones:
 
 ## Imágenes
 
-Las 57 imágenes PNG ya están incluidas en `poker/imagenes/`. Para usar arte propio, reemplaza los archivos manteniendo los mismos nombres:
+Las 56 imágenes PNG ya están incluidas en `poker/imagenes/`. Para usar arte propio, reemplaza los archivos manteniendo los mismos nombres:
 
 ```text
 poker/imagenes/
@@ -86,8 +98,7 @@ poker/imagenes/
 ├── reverso.png
 ├── mesa.png
 ├── ficha.png
-├── dealer.png
-└── fondo_menu.png
+└── dealer.png
 ```
 
 La tabla con el nombre de cada carta está en [docs/INTERFAZ.md](docs/INTERFAZ.md).
@@ -111,7 +122,6 @@ Si la base falla, el juego sigue con su color base. Los detalles están en [docs
 ## Estructura
 
 ```text
-proyecto_cartas/
 ├── poker/
 │   ├── logica/
 │   ├── interfaz/
@@ -120,8 +130,12 @@ proyecto_cartas/
 ├── lib/                  driver sqlite-jdbc
 ├── datos/                poker.db (generada al ejecutar)
 ├── docs/
+├── informe/              informe_poker.pdf
+├── windows/              launcher.c del ejecutable
 ├── compilar.sh
 ├── ejecutar.sh
+├── pokercillo.jar        clases compiladas (lo genera compilar.sh)
+├── pokercillo.exe        lanzador para Windows
 └── README.md
 ```
 

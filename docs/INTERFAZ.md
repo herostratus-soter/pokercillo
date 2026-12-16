@@ -10,7 +10,7 @@ Características principales:
 - Solo se ve la mano del jugador activo.
 - En el showdown se revelan las manos de los jugadores que siguen en la mano.
 - La ventana mide 1280x720 y arranca maximizada; el dibujo se escala según su tamaño.
-- Las 57 imágenes PNG están incluidas en `poker/imagenes/`.
+- Las 56 imágenes PNG están incluidas en `poker/imagenes/`.
 - Al finalizar una partida se puede volver al menú principal.
 
 ## 2. Estructura de la interfaz
@@ -60,6 +60,8 @@ Es el menú inicial. Permite:
 
 Además muestra en una línea inferior el **histórico de victorias** guardado en la base de datos (consulta `SELECT ... GROUP BY ganador`). El método `actualizarHistorial()` se llama al crear el menú y cada vez que se vuelve a él desde la mesa.
 
+El fondo del menú es la misma imagen `mesa.png` del tablero, estirada al tamaño del panel en `paintComponent()`; si la imagen no existe queda el color verde base.
+
 Validaciones:
 
 - El nombre no puede estar vacío.
@@ -82,6 +84,14 @@ Es el panel más importante de la interfaz. Se encarga de:
 - Mostrar el resumen de los botes (principal y paralelos) y el final de la partida.
 - Cuando la partida termina, guardar al ganador en la base de datos con `registrarResultado()` antes de volver al menú.
 
+Cómo se dibuja la mesa en `paintComponent(Graphics g)`:
+
+- La imagen `mesa.png` se estira a todo el panel.
+- Las 5 cartas comunitarias van al centro, en una fila de casillas (las que aún no se reparten se ven como marcos vacíos).
+- Los jugadores se reparten en dos filas: la inferior lleva `(n+1)/2` y la superior el resto, de modo que con 2 jugadores hay uno arriba y uno abajo y con 3 van dos abajo y uno arriba. Cada jugador muestra sus dos cartas (tapadas salvo el turno actual o el showdown), la ficha de dealer si le toca y una caja con nombre, fichas y apuesta, o `retirado` / `all in`.
+- La apuesta (`Pozo: X (apuesta: Y)`) va al costado derecho de las cartas comunitarias, con letra más pequeña; el resumen de botes ocupa ese mismo lugar al terminar la mano.
+- La barra superior muestra la fase, el turno y cuánto falta igualar.
+
 Los cuatro botones de acción pasan por un mismo método, `hacerAccion()`, que llama al motor. Las validaciones de la subida (rango y múltiplos de 5) las hace `MotorPartida`; el panel solo muestra el mensaje que devuelve.
 
 Botones:
@@ -101,7 +111,7 @@ Archivo: `GestorImagenes.java`
 
 Carga todas las imágenes una sola vez, al crearse, con `ImageIO`. No usa diccionarios.
 
-Recibe el `BaseDatos` y lee de él el catálogo: para cada carta consulta la tabla `cartas` (el código es el índice del arreglo `Image[64]` y la columna `archivo` da el nombre del PNG). Las rutas de mesa, reverso, ficha, dealer y fondo de menú son fijas: `poker/imagenes/` más el nombre:
+Recibe el `BaseDatos` y lee de él el catálogo: para cada carta consulta la tabla `cartas` (el código es el índice del arreglo `Image[64]` y la columna `archivo` da el nombre del PNG). Las rutas de mesa, reverso, ficha y dealer son fijas: `poker/imagenes/` más el nombre:
 
 ```java
 for (RegistroCarta registro : baseDatos.getCartas()) {
@@ -152,8 +162,9 @@ Si todos los jugadores están all in nadie puede actuar, la cola queda vacía en
 
 La ventana mide 1280x720, arranca maximizada y admite un mínimo de 1024x600.
 
-- Cartas y fichas se dibujan con un factor `escala = min(ancho/1280, alto/720)`, de modo que el diseño se mantiene proporcional al tamaño real.
-- Las imágenes de fondo (mesa y menú) se estiran al tamaño del panel.
+- Cartas, cajas y fichas se dibujan con un factor `escala = min(ancho/1280, alto/720)`, de modo que el diseño se mantiene proporcional al tamaño real.
+- Los textos también escalan: la barra de estado y las cajas de jugador usan `15 * escala` y el pozo `12 * escala`.
+- La imagen de la mesa se estira al tamaño del panel y la usa también el menú como fondo.
 - En modo ventana se puede redimensionar la ventana.
 
 ## 8. Imágenes
@@ -164,11 +175,10 @@ Todas las imágenes están en una sola carpeta: `poker/imagenes/`. Son PNG y se 
 
 | Archivo | Tamaño recomendado | Uso |
 |---|---:|---|
-| `mesa.png` | 1920x1080 | Fondo del tablero |
+| `mesa.png` | 1920x1080 | Fondo del tablero y del menú |
 | `reverso.png` | 600x840 | Reverso de las cartas |
 | `ficha.png` | 256x256 | Ficha única; los valores se dibujan con texto |
 | `dealer.png` | 128x128 | Botón del repartidor |
-| `fondo_menu.png` | 1920x1080 | Fondo del menú |
 
 Se recomienda no incluir textos, botones ni cartas dentro de `mesa.png`.
 
@@ -213,9 +223,8 @@ La explicación completa de la codificación está en la sección 2 de [DOCUMENT
 - 1 mesa.
 - 1 ficha.
 - 1 botón de repartidor.
-- 1 fondo de menú.
 
-Total: 57 imágenes, todas incluidas en el repositorio. No se necesitan avatares ni retratos de jugadores.
+Total: 56 imágenes, todas incluidas en el repositorio. No se necesitan avatares ni retratos de jugadores.
 
 ## 9. Compilación y ejecución
 
@@ -235,6 +244,8 @@ java -cp "out:lib/*" interfaz.Main
 ```
 
 El juego debe ejecutarse desde la raíz del proyecto para que encuentre `poker/imagenes/`.
+
+También se puede ejecutar el jar ya generado con `java -jar pokercillo.jar`. En Windows está `pokercillo.exe`, que abre ese mismo jar usando la carpeta del proyecto como directorio de trabajo; los pasos están en el [README](../README.md).
 
 ## 10. Pruebas realizadas
 

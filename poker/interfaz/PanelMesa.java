@@ -239,11 +239,17 @@ public class PanelMesa extends JPanel implements ActionListener {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
+        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
+        int fuenteEstado = Math.max(12, (int) (15 * escala));
+        if (etiquetaEstado.getFont().getSize() != fuenteEstado) {
+            etiquetaEstado.setFont(new Font("SansSerif", Font.BOLD, fuenteEstado));
+        }
+
         dibujarMesa(g2);
         if (motor != null) {
             dibujarCartasMesa(g2);
-            dibujarPozoOResumen(g2);
             dibujarJugadores(g2);
+            dibujarPozoOResumen(g2);
         }
         g2.dispose();
     }
@@ -257,9 +263,9 @@ public class PanelMesa extends JPanel implements ActionListener {
 
     private void dibujarCartasMesa(Graphics2D g2) {
         double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int cw = (int) (92 * escala);
-        int ch = (int) (128 * escala);
-        int gap = (int) (10 * escala);
+        int cw = (int) (130 * escala);
+        int ch = (int) (180 * escala);
+        int gap = (int) (14 * escala);
         int totalAncho = 5 * cw + 4 * gap;
         int x0 = getWidth() / 2 - totalAncho / 2;
         int y = getHeight() / 2 - ch / 2 - (int) (25 * escala);
@@ -280,32 +286,57 @@ public class PanelMesa extends JPanel implements ActionListener {
     }
 
     private void dibujarPozoOResumen(Graphics2D g2) {
-        int cx = getWidth() / 2;
-        int cy = getHeight() / 2 + 65;
+        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
+        int cw = (int) (130 * escala);
+        int ch = (int) (180 * escala);
+        int gap = (int) (14 * escala);
+        int anchoCartas = 5 * cw + 4 * gap;
+        int yCartas = getHeight() / 2 - ch / 2 - (int) (25 * escala);
+        int yMedio = yCartas + ch / 2;
+        int derechaCartas = getWidth() / 2 + anchoCartas / 2;
 
+        int fuente = Math.max(11, (int) (12 * escala));
+        g2.setFont(new Font("SansSerif", Font.BOLD, fuente));
+        FontMetrics fm = g2.getFontMetrics();
+
+        // la apuesta va al lado derecho de las cartas comunitarias, con letra pequena
         if (!motor.isManoTerminada()) {
+            String texto = "Pozo: " + motor.getPozo() + "  (apuesta: " + motor.getApuestaActual() + ")";
             Image ficha = imagenes.getFicha();
-            if (ficha != null && motor.getPozo() > 0) {
-                g2.drawImage(ficha, cx - 95, cy - 18, 34, 34, null);
+            int tamFicha = (int) (48 * escala);
+            int sep = (int) (8 * escala);
+            int icono = ficha != null && motor.getPozo() > 0 ? tamFicha + sep : 0;
+            int x = derechaCartas + (int) (30 * escala);
+            if (icono > 0) {
+                g2.drawImage(ficha, x, yMedio - tamFicha / 2, tamFicha, tamFicha, null);
             }
-            g2.setFont(new Font("SansSerif", Font.BOLD, 20));
             g2.setColor(DORADO);
-            dibujarTextoCentrado(g2, "Pozo: " + motor.getPozo() + "  (apuesta: " + motor.getApuestaActual() + ")", cx, cy + 5);
+            g2.drawString(texto, x + icono, yMedio + tamFicha / 3);
             return;
         }
 
+        // el resumen de botes ocupa el mismo costado derecho, centrado en las cartas
         List<String> lineas = motor.getResumenBotes();
         if (lineas.isEmpty()) {
             return;
         }
 
-        int alto = lineas.size() * 22 + 12;
+        int anchoMax = 0;
+        for (String linea : lineas) {
+            anchoMax = Math.max(anchoMax, fm.stringWidth(linea));
+        }
+        int altoLinea = fm.getHeight();
+        int anchoCaja = anchoMax + (int) (16 * escala);
+        int altoCaja = lineas.size() * altoLinea + (int) (12 * escala);
+        int xCaja = derechaCartas + (int) (30 * escala);
+        int yCaja = yMedio - altoCaja / 2;
+
         g2.setColor(new Color(0, 0, 0, 175));
-        g2.fillRoundRect(cx - 260, cy - 14, 520, alto, 14, 14);
+        g2.fillRoundRect(xCaja, yCaja, anchoCaja, altoCaja, 14, 14);
         g2.setColor(DORADO);
-        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
         for (int i = 0; i < lineas.size(); i++) {
-            dibujarTextoCentrado(g2, lineas.get(i), cx, cy + 6 + i * 22);
+            int base = yCaja + (int) (6 * escala) + i * altoLinea + fm.getAscent();
+            g2.drawString(lineas.get(i), xCaja + (int) (8 * escala), base);
         }
     }
 
@@ -313,43 +344,54 @@ public class PanelMesa extends JPanel implements ActionListener {
         List<Jugador> jugadores = motor.getJugadores();
         int cantidad = jugadores.size();
         double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int cw = (int) (68 * escala);
-        int ch = (int) (96 * escala);
+        int cw = (int) (98 * escala);
+        int ch = (int) (138 * escala);
+        int anchoSlot = 2 * cw + 6 + (int) (34 * escala);
 
-        int cx = getWidth() / 2;
-        int cy = getHeight() / 2 - 12;
-        int rx = (int) (getWidth() * 0.36);
-        int ry = (int) (getHeight() * 0.25);
+        // los impares van abajo: abajo = ceil(n/2), arriba = floor(n/2)
+        int abajo = (cantidad + 1) / 2;
+        int arriba = cantidad / 2;
+
+        int yArriba = 56 + (int) (2 * escala);
+        int yAbajo = getHeight() - 70 - (int) (68 * escala) - (int) (6 * escala) - ch;
+        int centro = getWidth() / 2;
+        boolean showdown = motor.getFase().equals(MotorPartida.FASE_SHOWDOWN);
 
         for (int i = 0; i < cantidad; i++) {
             Jugador j = jugadores.get(i);
-            double angulo = Math.toRadians(90 + 360.0 * i / cantidad);
-            int x = cx + (int) (rx * Math.cos(angulo));
-            int y = cy + (int) (ry * Math.sin(angulo));
+            boolean enAbajo = i < abajo;
+            int fila = enAbajo ? i : i - abajo;
+            int tamFila = enAbajo ? abajo : arriba;
+            int yCartas = enAbajo ? yAbajo : yArriba;
+            int x = centro - (tamFila - 1) * anchoSlot / 2 + fila * anchoSlot;
 
             boolean activo = j == motor.getJugadorActual();
-            boolean showdown = motor.getFase().equals(MotorPartida.FASE_SHOWDOWN);
             boolean revelar = activo || showdown;
 
             if (!j.estaRetirado()) {
-                dibujarCarta(g2, j.getMano().getCartaUno(), x - cw - 3, y - ch / 2, cw, ch, !revelar);
-                dibujarCarta(g2, j.getMano().getCartaDos(), x + 3, y - ch / 2, cw, ch, !revelar);
+                dibujarCarta(g2, j.getMano().getCartaUno(), x - cw - 3, yCartas, cw, ch, !revelar);
+                dibujarCarta(g2, j.getMano().getCartaDos(), x + 3, yCartas, cw, ch, !revelar);
             }
 
-            dibujarCajaJugador(g2, j, activo, showdown, x, y + ch / 2 + 6);
+            dibujarCajaJugador(g2, j, activo, showdown, x, yCartas + ch + (int) (6 * escala));
 
             if (i == motor.getIndiceRepartidor()) {
                 Image dealer = imagenes.getDealer();
                 if (dealer != null) {
-                    g2.drawImage(dealer, x + cw + 12, y - ch / 2, 28, 28, null);
+                    int tam = (int) (40 * escala);
+                    g2.drawImage(dealer, x - cw - 3 - tam + (int) (10 * escala),
+                            yCartas + ch - tam, tam, tam, null);
                 }
             }
         }
     }
 
     private void dibujarCajaJugador(Graphics2D g2, Jugador j, boolean activo, boolean showdown, int x, int py) {
-        int ancho = 200;
-        int alto = showdown && motor.getJugadaDe(j) != null ? 58 : 44;
+        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
+        int fuente = Math.max(12, (int) (15 * escala));
+        boolean conJugada = showdown && motor.getJugadaDe(j) != null;
+        int ancho = (int) (210 * escala);
+        int alto = (int) ((conJugada ? 68 : 50) * escala);
 
         g2.setColor(new Color(0, 0, 0, 170));
         g2.fillRoundRect(x - ancho / 2, py, ancho, alto, 12, 12);
@@ -357,21 +399,21 @@ public class PanelMesa extends JPanel implements ActionListener {
         g2.setStroke(new BasicStroke(2));
         g2.drawRoundRect(x - ancho / 2, py, ancho, alto, 12, 12);
 
-        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+        g2.setFont(new Font("SansSerif", Font.BOLD, fuente));
         g2.setColor(Color.WHITE);
-        dibujarTextoCentrado(g2, j.getNombre(), x, py + 17);
+        dibujarTextoCentrado(g2, j.getNombre(), x, py + (int) (20 * escala));
 
         String info = j.estaRetirado() ? "retirado"
                 : (j.estaAllIn() ? "all in | ap: " + j.getApuestaRonda()
                         : j.getDinero() + " | ap: " + j.getApuestaRonda());
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        g2.setFont(new Font("SansSerif", Font.PLAIN, fuente));
         g2.setColor(GRIS_CLARO);
-        dibujarTextoCentrado(g2, info, x, py + 35);
+        dibujarTextoCentrado(g2, info, x, py + (int) (41 * escala));
 
-        if (showdown && motor.getJugadaDe(j) != null) {
-            g2.setFont(new Font("SansSerif", Font.BOLD, 12));
+        if (conJugada) {
+            g2.setFont(new Font("SansSerif", Font.BOLD, fuente));
             g2.setColor(DORADO);
-            dibujarTextoCentrado(g2, motor.getJugadaDe(j).getNombre(), x, py + 51);
+            dibujarTextoCentrado(g2, motor.getJugadaDe(j).getNombre(), x, py + (int) (62 * escala));
         }
     }
 
