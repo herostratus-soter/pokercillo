@@ -2,6 +2,7 @@
 set -e
 
 cd "$(dirname "$0")"
+rm -rf out
 mkdir -p out
 javac -Xlint:all -cp "lib/*" -d out poker/logica/*.java poker/interfaz/*.java poker/datos/*.java
 

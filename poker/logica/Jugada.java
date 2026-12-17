@@ -21,24 +21,18 @@ public class Jugada {
     // atributos
     private int tipo;
     private String nombre;
-    private List<Carta> cartas;
     private int[] desempate;
 
     // constructor
-    private Jugada(int tipo, String nombre, List<Carta> cartas, int[] desempate) {
+    private Jugada(int tipo, String nombre, int[] desempate) {
         this.tipo = tipo;
         this.nombre = nombre;
-        this.cartas = new ArrayList<>(cartas);
         this.desempate = desempate;
     }
 
     // getters
     public String getNombre() {
         return nombre;
-    }
-
-    public List<Carta> getCartas() {
-        return new ArrayList<>(cartas);
     }
 
     // busca la mejor jugada entre cinco o mas cartas
@@ -191,7 +185,7 @@ public class Jugada {
             desempate = valoresDescendentes(valores);
         }
 
-        return new Jugada(tipo, nombre, cartas, desempate);
+        return new Jugada(tipo, nombre, desempate);
     }
 
     // compara esta jugada con otra, retorna 1 si gana, -1 si pierde y 0 si empata
@@ -252,10 +246,5 @@ public class Jugada {
                 posicion++;
             }
         }
-    }
-
-    @Override
-    public String toString() {
-        return nombre + " (" + cartas + ")";
     }
 }

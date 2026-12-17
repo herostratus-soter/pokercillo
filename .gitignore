@@ -1,14 +1,9 @@
 # compilado
 out/
 *.class
+.manifest
 
-# base de datos: el .db se regenera al ejecutar, pero se versiona una muestra
-# (poker.db lista para usar y poker.sql legible para revisar en GitHub)
-/datos/*
-!/datos/poker.db
-!/datos/poker.sql
-
-# del informe solo se versiona el PDF; el tex, cls, bst y script son slop local
+# del informe solo se versiona el PDF; el tex, cls, bst y script son locales
 /informe/*
 !/informe/informe_poker.pdf
 

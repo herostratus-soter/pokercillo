@@ -91,9 +91,4 @@ public class Jugador {
             dinero = dinero + monto;
         }
     }
-
-    @Override
-    public String toString() {
-        return nombre + " (" + dinero + " fichas) -> " + mano;
-    }
 }

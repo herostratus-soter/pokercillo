@@ -13,7 +13,7 @@ El objetivo principal es demostrar, con código sencillo, los siguientes concept
 - Representación de datos con bits: cada carta es un número de 6 bits.
 - Separación entre la lógica del juego y la interfaz gráfica.
 - Arreglos y listas simples, sin diccionarios ni estructuras innecesarias.
-- Persistencia con una base de datos SQLite real (SQL y JDBC) que complementa al juego sin de ella depender.
+- Lectura de un catálogo de cartas en una base SQLite real (SQL y JDBC).
 
 ### Archivos del proyecto
 
@@ -35,13 +35,12 @@ proyecto_cartas/
 │   │   ├── PanelMenu.java
 │   │   ├── PanelMesa.java
 │   │   └── GestorImagenes.java
-│   ├── datos/                acceso a la base de datos SQLite
+│   ├── datos/                lectura de la base de datos SQLite
 │   │   ├── BaseDatos.java
-│   │   ├── RegistroCarta.java
-│   │   └── RegistroVictoria.java
-│   └── imagenes/             PNG de las cartas y de la mesa
+│   │   └── RegistroCarta.java
+│   └── imagenes/             PNG ya redimensionados
 ├── lib/                      driver JDBC de SQLite (sqlite-jdbc.jar)
-├── datos/                    poker.db, se crea solo al ejecutar (no va al repositorio)
+├── poker.db                  base SQLite por defecto (tabla cartas)
 ├── docs/                     documentación (fuera de poker/)
 │   ├── DOCUMENTACION.md
 │   ├── INTERFAZ.md
@@ -139,18 +138,15 @@ poker/imagenes/110101.png    K de corazones
 poker/imagenes/111011.png    As de tréboles
 ```
 
-Así la interfaz carga las 52 imágenes con dos ciclos, sin listas de nombres:
+La tabla `cartas` de `poker.db` guarda ese nombre de archivo. `GestorImagenes` recorre las filas y carga cada imagen como `ImageIcon`:
 
 ```java
-for (int valor = 2; valor <= Carta.AS; valor++) {
-    for (int palo = 0; palo < 4; palo++) {
-        Carta carta = new Carta(valor, palo);
-        cartas[carta.getCodigo()] = cargar(carta.getNombreArchivo());
-    }
+for (RegistroCarta registro : baseDatos.getCartas()) {
+    cartas[registro.codigo()] = new ImageIcon(CARPETA + registro.archivo());
 }
 ```
 
-El código de la carta también sirve como índice del arreglo de imágenes (`Image[64]`, porque con 6 bits hay 64 números posibles).
+El código de la carta sirve como índice del arreglo de imágenes (`ImageIcon[64]`, porque con 6 bits hay 64 números posibles). Los PNG ya están al tamaño que usa la interfaz, así que no se escalan en Java.
 
 ---
 
@@ -258,10 +254,9 @@ Cuando todos los jugadores que quedan están all-in (o solo uno tiene fichas), y
 +------------------+   +------------------------+     +----------------+
 | - cartas: Queue  |   | # cartas: List<Carta>  |     | - tipo         |
 +------------------+   | + recibirCarta()       |     | - nombre       |
-| + tomarCarta()   |   | + getCartas()          |     | - cartas       |
-+------------------+   | + limpiar()            |     | - desempate    |
-                       | + getMaximoCartas()    |     +----------------+
-                       | + getEtiqueta()        |     | + comparar()   |
+| + tomarCarta()   |   | + getCartas()          |     | - desempate    |
++------------------+   | + limpiar()            |     +----------------+
+                       | + getMaximoCartas()    |     | + comparar()   |
                        +------------------------+     +----------------+
                               ^          ^
                 +-------------+          +-------------+
@@ -304,7 +299,7 @@ Cuando todos los jugadores que quedan están all-in (o solo uno tiene fichas), y
 
 | Clase | Responsabilidad |
 |---|---|
-| `Carta` | Guardar una carta en 6 bits y saber su valor, palo, nombre y archivo de imagen. |
+| `Carta` | Guardar una carta en 6 bits y saber su código, valor y palo. |
 | `Baraja` | Construir las 52 cartas, mezclarlas y repartirlas desde una cola. |
 | `Mano` | Clase abstracta que guarda cartas y define lo común de una mano. |
 | `ManoJugador` | Mano privada de 2 cartas. |
@@ -312,7 +307,7 @@ Cuando todos los jugadores que quedan están all-in (o solo uno tiene fichas), y
 | `Jugador` | Guardar nombre, mano, fichas, apuestas y estado (retirado, all-in). |
 | `Jugada` | Evaluar las combinaciones de póker y comparar dos jugadas. |
 | `MotorPartida` | Dirigir la partida: ciegas, cola de turnos, apuestas, fases, showdown y botes. |
-| `BaseDatos` (paquete `datos`) | Crear la base SQLite, sembrar el catálogo de cartas, guardar resultados y responder por el histórico. La lógica del juego no la conoce. |
+| `BaseDatos` (paquete `datos`) | Leer el catálogo de cartas de `poker.db`. La lógica del juego no la conoce. |
 
 No se crearon clases como `Mesa`, `Pozo`, `Bote` o `Evaluador` porque no aportarían comportamiento propio: la mesa es una `ManoMesa`, el pozo es un entero, los botes se calculan y se pagan en el mismo ciclo, y la evaluación vive en `Jugada`.
 
@@ -343,9 +338,6 @@ Métodos:
 | `getCodigo()` | El número de 6 bits. |
 | `getValor()` | `codigo >> 2`. |
 | `getPalo()` | `codigo & 0b11`. |
-| `getNombre()` | `2` a `10`, `J`, `Q`, `K` o `As`. |
-| `getNombreArchivo()` | Los 6 bits como texto más `.png`, por ejemplo `111011.png`. |
-| `toString()` | Por ejemplo `As de treboles`. |
 
 Las constantes `Carta.J`, `Carta.Q`, `Carta.K` y `Carta.AS` (11, 12, 13 y 14) evitan números sueltos en el código.
 
@@ -377,7 +369,6 @@ public Carta tomarCarta() {
 protected List<Carta> cartas = new ArrayList<>();
 
 public abstract int getMaximoCartas();
-public abstract String getEtiqueta();
 ```
 
 `recibirCarta()` usa el máximo que define cada subclase:
@@ -396,10 +387,10 @@ public void recibirCarta(Carta carta) {
 
 Las dos heredan de `Mano` e implementan los métodos abstractos con `@Override`:
 
-| Clase | Máximo | Etiqueta | Extra |
-|---|---:|---|---|
-| `ManoJugador` | 2 | `mano privada` | `getCartaUno()` y `getCartaDos()` para dibujar cada carta. |
-| `ManoMesa` | 5 | `mesa` | Ninguno. |
+| Clase | Máximo | Extra |
+|---|---:|---|
+| `ManoJugador` | 2 | `getCartaUno()` y `getCartaDos()` para mostrar cada carta. |
+| `ManoMesa` | 5 | Ninguno. |
 
 ### 5.5 Jugador
 
@@ -520,29 +511,25 @@ Métodos privados importantes:
 
 ## 6. Base de datos
 
-El juego guarda datos persistentes en **SQLite**: una base de datos de un solo archivo (`datos/poker.db`) a la que se accede desde Java con **JDBC**, usando el driver `sqlite-jdbc` que viene en `lib/`. Los detalles completos están en [BASE_DE_DATOS.md](BASE_DE_DATOS.md); aquí va el resumen.
+El juego incluye **`poker.db`** en la raíz: una base **SQLite** ya lista, de un solo archivo, a la que se accede desde Java con **JDBC** usando el driver `sqlite-jdbc` de `lib/`. Los detalles están en [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
 
-### 6.1 Las dos tablas
+### 6.1 Una sola tabla
 
 | Tabla | Contenido | Filas |
 |---|---:|
-| `cartas` | Código de 6 bits (clave primaria), nombre y archivo | 52 |
-| `resultados` | Fecha, ganador y fichas finales de cada partida terminada | crece al jugar |
+| `cartas` | Código de 6 bits (clave primaria), nombre y archivo de imagen | 52 |
+
+La base **solo se lee**. No se crean tablas ni se insertan datos al arrancar, y no se guarda historial de partidas.
 
 ### 6.2 Cómo se relaciona con el resto del proyecto
 
 - La **lógica** (`logica/`) no conoce la base de datos: la codificación de 6 bits de `Carta` sigue siendo la fuente de verdad y la tabla `cartas` la cataloga con el mismo código.
-- **`GestorImagenes`** lee de la base el archivo de cada carta y la ruta de cada recurso.
-- **`PanelMesa`** guarda una fila en `resultados` cuando termina una partida (`INSERT`).
-- **`PanelMenu`** muestra el histórico de victorias con un `GROUP BY` (`SELECT`).
+- **`GestorImagenes`** lee de la base el archivo de cada carta y carga su `ImageIcon`.
+- **`PanelMesa`** y **`PanelMenu`** no consultan la base directamente: reciben las imágenes de `GestorImagenes`.
 
-### 6.3 Creación automática
+### 6.3 Por qué SQLite
 
-La primera vez que se ejecuta, `BaseDatos` crea la carpeta `datos/`, las dos tablas con `CREATE TABLE IF NOT EXISTS` y siembra los datos iniciales con `INSERT OR IGNORE` (al reabrir el juego, las cartas no se duplican). El archivo de la base no se sube al repositorio (está en `.gitignore`); el driver sí.
-
-### 6.4 Por qué SQLite
-
-Es el motor de base de datos más difundido del mundo, es embebida (no necesita servidor), usa SQL real y en Java el camino estándar es JDBC con `sqlite-jdbc`. El único costo es una librería externa, que viene incluida en `lib/` para que el proyecto compile sin descargar nada.
+Es el motor de base de datos más difundido del mundo, es embebido (no necesita servidor), usa SQL real y en Java el camino estándar es JDBC con `sqlite-jdbc`. El único costo es una librería externa, que viene incluida en `lib/` para que el proyecto compile sin descargar nada.
 
 ---
 
@@ -573,7 +560,7 @@ Mano (abstracta)
 └── ManoMesa
 ```
 
-`Mano` contiene lo común (la lista, `recibirCarta()`, `limpiar()`, `toString()`) y las subclases solo definen lo que cambia.
+`Mano` contiene lo común (la lista, `recibirCarta()`, `getCartas()`, `limpiar()`) y las subclases solo definen el máximo de cartas.
 
 ```java
 Mano mano = jugador.getMano();
@@ -593,7 +580,7 @@ Hay que distinguir herencia (`ManoJugador` **es una** `Mano`) de composición (`
 
 ### 7.4 `@Override`
 
-Se usa en `getMaximoCartas()`, `getEtiqueta()` y en los `toString()`. Ayuda a detectar errores de escritura y deja claro que el método viene de la superclase.
+Se usa en `getMaximoCartas()` de `ManoJugador` y `ManoMesa`. Ayuda a detectar errores de escritura y deja claro que el método viene de la superclase.
 
 ### 7.5 Interfaces
 
@@ -782,7 +769,7 @@ javac -Xlint:all -cp "lib/*" -d out poker/logica/*.java poker/interfaz/*.java po
 java -cp "out:lib/*" interfaz.Main
 ```
 
-El driver de SQLite viene incluido en `lib/`, no hay que descargar nada. El juego debe ejecutarse desde la raíz del proyecto porque busca las imágenes en `poker/imagenes/` y crea la base de datos en `datos/poker.db`.
+El driver de SQLite viene incluido en `lib/`, no hay que descargar nada. El juego debe ejecutarse desde la raíz del proyecto porque busca las imágenes en `poker/imagenes/` y la base en `poker.db`.
 
 ---
 
@@ -792,7 +779,7 @@ El driver de SQLite viene incluido en `lib/`, no hay que descargar nada. El jueg
 
 - Las 52 cartas de la baraja tienen códigos distintos y menores a 64.
 - `getValor()` coincide con `codigo >> 2` y `getPalo()` con `codigo & 0b11`.
-- El As de tréboles da `111011.png` y el 2 de diamantes da `001000.png`.
+- En `poker.db`, el As de tréboles (código 59) usa `111011.png` y el 2 de diamantes (código 8) usa `001000.png`.
 - Diamantes y corazones son rojos; picas y tréboles son negros.
 
 ### 11.2 Evaluación de jugadas
@@ -828,18 +815,16 @@ También: pareja de ases le gana a pareja de reyes; dos manos con los mismos val
 ### 11.4 Interfaz
 
 - Partida de 3 jugadores todos all-in: la mesa avanza sola y muestra el resumen de los tres botes.
-- Una imagen de prueba llamada `111011.png` se carga como As de tréboles.
+- `GestorImagenes` carga las 52 cartas leyendo la tabla `cartas` y el As de tréboles usa `111011.png`.
 - Compilación con `javac -Xlint:all` sin advertencias.
 
 Las pruebas se hicieron con programas temporales fuera del proyecto. No se agregó una clase de pruebas para mantener el proyecto con pocas clases.
 
 ### 11.5 Base de datos
 
-- La primera ejecución crea `datos/poker.db` con las dos tablas y las 52 cartas.
+- `poker.db` existe desde el repositorio, tiene solo la tabla `cartas` y 52 filas.
 - `codigo = 59` retorna `As de treboles` y `111011.png`, coherente con `Carta.java`.
-- Reabrir la base de datos no duplica cartas.
-- `INSERT` y `GROUP BY`: las victorias registradas se consultan en el orden correcto.
-- `GestorImagenes` funciona con la base disponible y también si falla (las consultas retornan listas vacías y los paneles dibujan su color base).
+- `BaseDatos.getCartas()` devuelve las 52 filas en orden de código.
 - El esquema se verificó con la CLI `sqlite3` (`.schema` y `SELECT`).
 
 ---
@@ -848,7 +833,8 @@ Las pruebas se hicieron con programas temporales fuera del proyecto. No se agreg
 
 - No hay inteligencia artificial ni juego en red: todos los jugadores son humanos y comparten la pantalla.
 - No se quema carta antes del flop, turn o river.
-- La base de datos guarda el ganador y las fichas finales de cada partida, no el detalle mano por mano.
+- La base de datos solo guarda el catálogo de 52 cartas; no hay historial de partidas.
+- La ventana mide 1280x720 y no se redimensiona.
 - Las ciegas son fijas (5 y 10).
 - Un all-in menor a la subida mínima reabre las apuestas.
 

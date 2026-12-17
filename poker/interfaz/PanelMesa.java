@@ -1,43 +1,45 @@
 package interfaz;
 
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import logica.Carta;
+import logica.Jugada;
 import logica.Jugador;
 import logica.MotorPartida;
 
-// panel principal de la mesa de juego
-// solo llama a los metodos del motor y dibuja lo que el motor retorna,
-// usando las imagenes que cargo GestorImagenes
+// panel de la mesa de juego con paneles, etiquetas y botones
 @SuppressWarnings({"serial", "this-escape"})
 public class PanelMesa extends JPanel implements ActionListener {
 
     private static final Color DORADO = new Color(245, 215, 120);
-    private static final Color GRIS_CLARO = new Color(220, 225, 230);
+    private static final Color GRIS = new Color(220, 225, 230);
+    private static final Color OSCURO = new Color(15, 30, 24);
 
     private VentanaPoker ventana;
     private MotorPartida motor;
     private GestorImagenes imagenes;
 
     private JLabel etiquetaEstado;
+    private JPanel panelArriba;
+    private JPanel panelAbajo;
+    private JPanel panelCartas;
+    private JPanel panelPozo;
+    private JPanel panelResumen;
     private JButton botonIgualar;
     private JButton botonSubir;
     private JButton botonAllIn;
@@ -50,47 +52,88 @@ public class PanelMesa extends JPanel implements ActionListener {
         this.ventana = ventana;
         this.imagenes = ventana.getImagenes();
 
-        // color base del panel por si falta la imagen de la mesa
-        setBackground(new Color(8, 30, 24));
         setLayout(new BorderLayout());
-        setBorder(BorderFactory.createEmptyBorder(10, 14, 12, 14));
 
-        crearBarras();
+        JLabel fondo = new JLabel(imagenes.getMesa());
+        fondo.setLayout(new BorderLayout());
+        add(fondo, BorderLayout.CENTER);
+
+        crearBarraSuperior(fondo);
+        crearCentro(fondo);
+        crearBarraInferior(fondo);
     }
 
-    private void crearBarras() {
-        JPanel barraSuperior = new JPanel(new BorderLayout(12, 0));
-        barraSuperior.setOpaque(false);
+    private void crearBarraSuperior(JComponent fondo) {
+        JPanel barra = new JPanel(new BorderLayout(10, 0));
+        barra.setBackground(OSCURO);
+        barra.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
 
-        botonMenu = crearBoton("Menu", 120, 38);
+        botonMenu = crearBoton("Menu", 100, 32);
         etiquetaEstado = new JLabel("", SwingConstants.CENTER);
-        etiquetaEstado.setFont(new Font("SansSerif", Font.BOLD, 18));
+        etiquetaEstado.setFont(new Font("SansSerif", Font.BOLD, 16));
         etiquetaEstado.setForeground(DORADO);
 
-        barraSuperior.add(botonMenu, BorderLayout.WEST);
-        barraSuperior.add(etiquetaEstado, BorderLayout.CENTER);
-        add(barraSuperior, BorderLayout.NORTH);
+        barra.add(botonMenu, BorderLayout.WEST);
+        barra.add(etiquetaEstado, BorderLayout.CENTER);
+        fondo.add(barra, BorderLayout.NORTH);
+    }
 
-        JPanel barraInferior = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 4));
-        barraInferior.setOpaque(false);
+    private void crearCentro(JComponent fondo) {
+        JPanel centro = new JPanel(new BorderLayout());
+        centro.setOpaque(false);
+        centro.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
 
-        botonIgualar = crearBoton("Igualar", 145, 44);
-        botonSubir = crearBoton("Subir", 145, 44);
-        botonAllIn = crearBoton("All in", 145, 44);
-        botonRetirar = crearBoton("Retirarse", 145, 44);
-        botonSiguiente = crearBoton("Siguiente mano", 190, 44);
+        panelArriba = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 4));
+        panelArriba.setOpaque(false);
+        panelAbajo = new JPanel(new FlowLayout(FlowLayout.CENTER, 18, 4));
+        panelAbajo.setOpaque(false);
+
+        JPanel medio = new JPanel(new BorderLayout());
+        medio.setOpaque(false);
+
+        panelCartas = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        panelCartas.setOpaque(false);
+
+        JPanel info = new JPanel(new BorderLayout());
+        info.setOpaque(false);
+        panelPozo = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 2));
+        panelPozo.setOpaque(false);
+        panelResumen = new JPanel();
+        panelResumen.setOpaque(false);
+        panelResumen.setLayout(new BoxLayout(panelResumen, BoxLayout.Y_AXIS));
+        info.add(panelPozo, BorderLayout.NORTH);
+        info.add(panelResumen, BorderLayout.CENTER);
+
+        medio.add(panelCartas, BorderLayout.CENTER);
+        medio.add(info, BorderLayout.SOUTH);
+
+        centro.add(panelArriba, BorderLayout.NORTH);
+        centro.add(medio, BorderLayout.CENTER);
+        centro.add(panelAbajo, BorderLayout.SOUTH);
+        fondo.add(centro, BorderLayout.CENTER);
+    }
+
+    private void crearBarraInferior(JComponent fondo) {
+        JPanel barra = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
+        barra.setBackground(OSCURO);
+
+        botonIgualar = crearBoton("Igualar", 130, 38);
+        botonSubir = crearBoton("Subir", 130, 38);
+        botonAllIn = crearBoton("All in", 130, 38);
+        botonRetirar = crearBoton("Retirarse", 130, 38);
+        botonSiguiente = crearBoton("Siguiente mano", 180, 38);
 
         botonesAccion = new JButton[]{botonIgualar, botonSubir, botonAllIn, botonRetirar};
         for (JButton boton : botonesAccion) {
-            barraInferior.add(boton);
+            barra.add(boton);
         }
-        barraInferior.add(botonSiguiente);
-        add(barraInferior, BorderLayout.SOUTH);
+        barra.add(botonSiguiente);
+        fondo.add(barra, BorderLayout.SOUTH);
     }
 
     private JButton crearBoton(String texto, int ancho, int alto) {
         JButton boton = new JButton(texto);
-        boton.setFont(new Font("SansSerif", Font.BOLD, 15));
+        boton.setFont(new Font("SansSerif", Font.BOLD, 14));
         boton.setBackground(new Color(42, 48, 56));
         boton.setForeground(Color.WHITE);
         boton.setFocusPainted(false);
@@ -153,9 +196,6 @@ public class PanelMesa extends JPanel implements ActionListener {
         return true;
     }
 
-    // cuando la ronda de apuestas termina se avanza de fase hasta acabar la mano:
-    // se reparten flop, turn y river hasta el showdown o hasta quedar un solo jugador
-    // si todos estan all in nadie puede actuar y el ciclo reparte todas las fases seguidas
     private void continuar() {
         while (motor.isRondaTerminada()) {
             motor.avanzarFase();
@@ -174,8 +214,6 @@ public class PanelMesa extends JPanel implements ActionListener {
 
         motor.siguienteMano();
         if (motor.isPartidaTerminada()) {
-            Jugador ganador = motor.getGanadorPartida();
-            ventana.getBaseDatos().registrarResultado(ganador.getNombre(), ganador.getDinero());
             JOptionPane.showMessageDialog(this, motor.getMensaje());
             ventana.volverAlMenu();
             return;
@@ -207,7 +245,129 @@ public class PanelMesa extends JPanel implements ActionListener {
         }
         botonSubir.setEnabled(activo && motor.getMaximoSubida() >= motor.getMinimoSubida());
         botonSiguiente.setVisible(!hayMano);
+
+        actualizarMesa();
+    }
+
+    private void actualizarMesa() {
+        panelArriba.removeAll();
+        panelAbajo.removeAll();
+        panelCartas.removeAll();
+        panelPozo.removeAll();
+        panelResumen.removeAll();
+
+        List<Jugador> jugadores = motor.getJugadores();
+        int cantidad = jugadores.size();
+        int abajo = (cantidad + 1) / 2;
+        boolean showdown = motor.getFase().equals(MotorPartida.FASE_SHOWDOWN);
+
+        for (int i = 0; i < cantidad; i++) {
+            JPanel caja = crearCajaJugador(i, jugadores.get(i), showdown);
+            if (i < abajo) {
+                panelAbajo.add(caja);
+            } else {
+                panelArriba.add(caja);
+            }
+        }
+
+        List<Carta> comunitarias = motor.getMesa().getCartas();
+        for (int i = 0; i < 5; i++) {
+            if (i < comunitarias.size()) {
+                panelCartas.add(new JLabel(imagenes.getCarta(comunitarias.get(i))));
+            } else {
+                JLabel vacia = new JLabel();
+                vacia.setPreferredSize(new Dimension(90, 126));
+                vacia.setBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 60)));
+                panelCartas.add(vacia);
+            }
+        }
+
+        if (!motor.isManoTerminada()) {
+            panelPozo.add(new JLabel(imagenes.getFicha()));
+            JLabel pozo = new JLabel("Pozo: " + motor.getPozo()
+                    + "  (apuesta: " + motor.getApuestaActual() + ")");
+            pozo.setFont(new Font("SansSerif", Font.BOLD, 14));
+            pozo.setForeground(DORADO);
+            panelPozo.add(pozo);
+        } else {
+            for (String linea : motor.getResumenBotes()) {
+                JLabel etiqueta = new JLabel(linea);
+                etiqueta.setFont(new Font("SansSerif", Font.BOLD, 13));
+                etiqueta.setForeground(DORADO);
+                etiqueta.setAlignmentX(Component.CENTER_ALIGNMENT);
+                panelResumen.add(etiqueta);
+            }
+        }
+
+        panelArriba.revalidate();
+        panelAbajo.revalidate();
+        panelCartas.revalidate();
+        panelPozo.revalidate();
+        panelResumen.revalidate();
         repaint();
+    }
+
+    private JPanel crearCajaJugador(int indice, Jugador jugador, boolean showdown) {
+        boolean activo = jugador == motor.getJugadorActual();
+
+        JPanel caja = new JPanel();
+        caja.setLayout(new BoxLayout(caja, BoxLayout.Y_AXIS));
+        caja.setBackground(new Color(15, 35, 27));
+        caja.setBorder(BorderFactory.createLineBorder(activo ? DORADO : new Color(90, 100, 95), 2));
+
+        JPanel filaCartas = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 2));
+        filaCartas.setOpaque(false);
+        filaCartas.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        if (indice == motor.getIndiceRepartidor()) {
+            filaCartas.add(new JLabel(imagenes.getDealer()));
+        }
+
+        if (!jugador.estaRetirado()) {
+            boolean revelar = activo || showdown;
+            filaCartas.add(new JLabel(revelar
+                    ? imagenes.getCarta(jugador.getMano().getCartaUno())
+                    : imagenes.getReverso()));
+            filaCartas.add(new JLabel(revelar
+                    ? imagenes.getCarta(jugador.getMano().getCartaDos())
+                    : imagenes.getReverso()));
+        }
+        caja.add(filaCartas);
+
+        JLabel nombre = new JLabel(jugador.getNombre());
+        nombre.setFont(new Font("SansSerif", Font.BOLD, 13));
+        nombre.setForeground(jugador.estaRetirado() ? Color.GRAY : Color.WHITE);
+        nombre.setAlignmentX(Component.CENTER_ALIGNMENT);
+        caja.add(nombre);
+
+        JLabel info = new JLabel(textoInfo(jugador));
+        info.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        info.setForeground(GRIS);
+        info.setAlignmentX(Component.CENTER_ALIGNMENT);
+        caja.add(info);
+
+        if (showdown) {
+            Jugada jugada = motor.getJugadaDe(jugador);
+            if (jugada != null) {
+                JLabel etiquetaJugada = new JLabel(jugada.getNombre());
+                etiquetaJugada.setFont(new Font("SansSerif", Font.BOLD, 12));
+                etiquetaJugada.setForeground(DORADO);
+                etiquetaJugada.setAlignmentX(Component.CENTER_ALIGNMENT);
+                caja.add(etiquetaJugada);
+            }
+        }
+
+        return caja;
+    }
+
+    private String textoInfo(Jugador jugador) {
+        if (jugador.estaRetirado()) {
+            return "retirado";
+        }
+        if (jugador.estaAllIn()) {
+            return "all in | ap: " + jugador.getApuestaRonda();
+        }
+        return jugador.getDinero() + " | ap: " + jugador.getApuestaRonda();
     }
 
     private void volverAlMenu() {
@@ -231,203 +391,5 @@ public class PanelMesa extends JPanel implements ActionListener {
         } else {
             hacerAccion(origen);
         }
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int fuenteEstado = Math.max(12, (int) (15 * escala));
-        if (etiquetaEstado.getFont().getSize() != fuenteEstado) {
-            etiquetaEstado.setFont(new Font("SansSerif", Font.BOLD, fuenteEstado));
-        }
-
-        dibujarMesa(g2);
-        if (motor != null) {
-            dibujarCartasMesa(g2);
-            dibujarJugadores(g2);
-            dibujarPozoOResumen(g2);
-        }
-        g2.dispose();
-    }
-
-    private void dibujarMesa(Graphics2D g2) {
-        Image mesa = imagenes.getMesa();
-        if (mesa != null) {
-            g2.drawImage(mesa, 0, 0, getWidth(), getHeight(), null);
-        }
-    }
-
-    private void dibujarCartasMesa(Graphics2D g2) {
-        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int cw = (int) (130 * escala);
-        int ch = (int) (180 * escala);
-        int gap = (int) (14 * escala);
-        int totalAncho = 5 * cw + 4 * gap;
-        int x0 = getWidth() / 2 - totalAncho / 2;
-        int y = getHeight() / 2 - ch / 2 - (int) (25 * escala);
-
-        List<Carta> comunitarias = motor.getMesa().getCartas();
-        for (int i = 0; i < 5; i++) {
-            int x = x0 + i * (cw + gap);
-            if (i < comunitarias.size()) {
-                dibujarCarta(g2, comunitarias.get(i), x, y, cw, ch, false);
-            } else {
-                // casilla vacia donde aun no se reparte carta
-                g2.setColor(new Color(255, 255, 255, 35));
-                g2.fillRoundRect(x, y, cw, ch, 12, 12);
-                g2.setColor(new Color(255, 255, 255, 80));
-                g2.drawRoundRect(x, y, cw, ch, 12, 12);
-            }
-        }
-    }
-
-    private void dibujarPozoOResumen(Graphics2D g2) {
-        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int cw = (int) (130 * escala);
-        int ch = (int) (180 * escala);
-        int gap = (int) (14 * escala);
-        int anchoCartas = 5 * cw + 4 * gap;
-        int yCartas = getHeight() / 2 - ch / 2 - (int) (25 * escala);
-        int yMedio = yCartas + ch / 2;
-        int derechaCartas = getWidth() / 2 + anchoCartas / 2;
-
-        int fuente = Math.max(11, (int) (12 * escala));
-        g2.setFont(new Font("SansSerif", Font.BOLD, fuente));
-        FontMetrics fm = g2.getFontMetrics();
-
-        // la apuesta va al lado derecho de las cartas comunitarias, con letra pequena
-        if (!motor.isManoTerminada()) {
-            String texto = "Pozo: " + motor.getPozo() + "  (apuesta: " + motor.getApuestaActual() + ")";
-            Image ficha = imagenes.getFicha();
-            int tamFicha = (int) (48 * escala);
-            int sep = (int) (8 * escala);
-            int icono = ficha != null && motor.getPozo() > 0 ? tamFicha + sep : 0;
-            int x = derechaCartas + (int) (30 * escala);
-            if (icono > 0) {
-                g2.drawImage(ficha, x, yMedio - tamFicha / 2, tamFicha, tamFicha, null);
-            }
-            g2.setColor(DORADO);
-            g2.drawString(texto, x + icono, yMedio + tamFicha / 3);
-            return;
-        }
-
-        // el resumen de botes ocupa el mismo costado derecho, centrado en las cartas
-        List<String> lineas = motor.getResumenBotes();
-        if (lineas.isEmpty()) {
-            return;
-        }
-
-        int anchoMax = 0;
-        for (String linea : lineas) {
-            anchoMax = Math.max(anchoMax, fm.stringWidth(linea));
-        }
-        int altoLinea = fm.getHeight();
-        int anchoCaja = anchoMax + (int) (16 * escala);
-        int altoCaja = lineas.size() * altoLinea + (int) (12 * escala);
-        int xCaja = derechaCartas + (int) (30 * escala);
-        int yCaja = yMedio - altoCaja / 2;
-
-        g2.setColor(new Color(0, 0, 0, 175));
-        g2.fillRoundRect(xCaja, yCaja, anchoCaja, altoCaja, 14, 14);
-        g2.setColor(DORADO);
-        for (int i = 0; i < lineas.size(); i++) {
-            int base = yCaja + (int) (6 * escala) + i * altoLinea + fm.getAscent();
-            g2.drawString(lineas.get(i), xCaja + (int) (8 * escala), base);
-        }
-    }
-
-    private void dibujarJugadores(Graphics2D g2) {
-        List<Jugador> jugadores = motor.getJugadores();
-        int cantidad = jugadores.size();
-        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int cw = (int) (98 * escala);
-        int ch = (int) (138 * escala);
-        int anchoSlot = 2 * cw + 6 + (int) (34 * escala);
-
-        // los impares van abajo: abajo = ceil(n/2), arriba = floor(n/2)
-        int abajo = (cantidad + 1) / 2;
-        int arriba = cantidad / 2;
-
-        int yArriba = 56 + (int) (2 * escala);
-        int yAbajo = getHeight() - 70 - (int) (68 * escala) - (int) (6 * escala) - ch;
-        int centro = getWidth() / 2;
-        boolean showdown = motor.getFase().equals(MotorPartida.FASE_SHOWDOWN);
-
-        for (int i = 0; i < cantidad; i++) {
-            Jugador j = jugadores.get(i);
-            boolean enAbajo = i < abajo;
-            int fila = enAbajo ? i : i - abajo;
-            int tamFila = enAbajo ? abajo : arriba;
-            int yCartas = enAbajo ? yAbajo : yArriba;
-            int x = centro - (tamFila - 1) * anchoSlot / 2 + fila * anchoSlot;
-
-            boolean activo = j == motor.getJugadorActual();
-            boolean revelar = activo || showdown;
-
-            if (!j.estaRetirado()) {
-                dibujarCarta(g2, j.getMano().getCartaUno(), x - cw - 3, yCartas, cw, ch, !revelar);
-                dibujarCarta(g2, j.getMano().getCartaDos(), x + 3, yCartas, cw, ch, !revelar);
-            }
-
-            dibujarCajaJugador(g2, j, activo, showdown, x, yCartas + ch + (int) (6 * escala));
-
-            if (i == motor.getIndiceRepartidor()) {
-                Image dealer = imagenes.getDealer();
-                if (dealer != null) {
-                    int tam = (int) (40 * escala);
-                    g2.drawImage(dealer, x - cw - 3 - tam + (int) (10 * escala),
-                            yCartas + ch - tam, tam, tam, null);
-                }
-            }
-        }
-    }
-
-    private void dibujarCajaJugador(Graphics2D g2, Jugador j, boolean activo, boolean showdown, int x, int py) {
-        double escala = Math.min(getWidth() / 1280.0, getHeight() / 720.0);
-        int fuente = Math.max(12, (int) (15 * escala));
-        boolean conJugada = showdown && motor.getJugadaDe(j) != null;
-        int ancho = (int) (210 * escala);
-        int alto = (int) ((conJugada ? 68 : 50) * escala);
-
-        g2.setColor(new Color(0, 0, 0, 170));
-        g2.fillRoundRect(x - ancho / 2, py, ancho, alto, 12, 12);
-        g2.setColor(activo ? DORADO : (j.estaRetirado() ? Color.GRAY : GRIS_CLARO));
-        g2.setStroke(new BasicStroke(2));
-        g2.drawRoundRect(x - ancho / 2, py, ancho, alto, 12, 12);
-
-        g2.setFont(new Font("SansSerif", Font.BOLD, fuente));
-        g2.setColor(Color.WHITE);
-        dibujarTextoCentrado(g2, j.getNombre(), x, py + (int) (20 * escala));
-
-        String info = j.estaRetirado() ? "retirado"
-                : (j.estaAllIn() ? "all in | ap: " + j.getApuestaRonda()
-                        : j.getDinero() + " | ap: " + j.getApuestaRonda());
-        g2.setFont(new Font("SansSerif", Font.PLAIN, fuente));
-        g2.setColor(GRIS_CLARO);
-        dibujarTextoCentrado(g2, info, x, py + (int) (41 * escala));
-
-        if (conJugada) {
-            g2.setFont(new Font("SansSerif", Font.BOLD, fuente));
-            g2.setColor(DORADO);
-            dibujarTextoCentrado(g2, motor.getJugadaDe(j).getNombre(), x, py + (int) (62 * escala));
-        }
-    }
-
-    // dibuja la carta con su imagen; oculta muestra el reverso
-    // si la imagen no existe no se dibuja nada
-    private void dibujarCarta(Graphics2D g2, Carta carta, int x, int y, int w, int h, boolean oculta) {
-        Image imagen = oculta ? imagenes.getReverso() : imagenes.getCarta(carta);
-        if (imagen != null) {
-            g2.drawImage(imagen, x, y, w, h, null);
-        }
-    }
-
-    private void dibujarTextoCentrado(Graphics2D g2, String texto, int x, int y) {
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(texto, x - fm.stringWidth(texto) / 2, y);
     }
 }

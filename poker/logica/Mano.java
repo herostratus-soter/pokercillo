@@ -12,8 +12,6 @@ public abstract class Mano {
     // cada mano define su limite y su etiqueta
     public abstract int getMaximoCartas();
 
-    public abstract String getEtiqueta();
-
     // recibe una carta si todavia hay espacio
     public void recibirCarta(Carta carta) {
         if (carta != null && cartas.size() < getMaximoCartas()) {
@@ -29,11 +27,5 @@ public abstract class Mano {
     // deja la mano vacia para una nueva ronda
     public void limpiar() {
         cartas.clear();
-    }
-
-    // usa la etiqueta de cada subclase
-    @Override
-    public String toString() {
-        return getEtiqueta() + ": " + cartas;
     }
 }

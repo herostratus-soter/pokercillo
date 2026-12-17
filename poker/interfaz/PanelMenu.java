@@ -6,8 +6,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Image;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -24,9 +22,6 @@ import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
-import datos.RegistroVictoria;
 
 // menu inicial para configurar jugadores e iniciar la partida
 @SuppressWarnings({"serial", "this-escape"})
@@ -42,20 +37,16 @@ public class PanelMenu extends JPanel implements ActionListener {
 
     private JButton botonJugar;
     private JButton botonSalir;
-    private JLabel historial;
 
     public PanelMenu(VentanaPoker ventana) {
         this.ventana = ventana;
         this.imagenes = ventana.getImagenes();
 
         setLayout(new BorderLayout());
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        // color base del panel por si falta la imagen de fondo
-        setBackground(new Color(10, 42, 34));
-
-        JPanel centro = new JPanel(new GridBagLayout());
-        centro.setOpaque(false);
+        JLabel fondo = new JLabel(imagenes.getMesa());
+        fondo.setLayout(new GridBagLayout());
+        add(fondo, BorderLayout.CENTER);
 
         JPanel caja = new JPanel();
         caja.setOpaque(false);
@@ -102,42 +93,10 @@ public class PanelMenu extends JPanel implements ActionListener {
         filaBotones.add(botonSalir);
         caja.add(filaBotones);
 
-        historial = new JLabel("");
-        historial.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        historial.setForeground(new Color(185, 190, 195));
-        historial.setAlignmentX(Component.CENTER_ALIGNMENT);
-        caja.add(Box.createVerticalStrut(8));
-        caja.add(historial);
+        fondo.add(caja);
 
-        centro.add(caja);
-        add(centro, BorderLayout.CENTER);
-
-        spinnerJugadores.addChangeListener(new ChangeListener() {
-            @Override
-            public void stateChanged(ChangeEvent evento) {
-                reconstruirCampos();
-            }
-        });
-
+        spinnerJugadores.addChangeListener(evento -> reconstruirCampos());
         reconstruirCampos();
-        actualizarHistorial();
-    }
-
-    public void actualizarHistorial() {
-        List<RegistroVictoria> victorias = ventana.getBaseDatos().getVictorias();
-        if (victorias.isEmpty()) {
-            historial.setText("Aun no hay partidas guardadas en la base de datos");
-            return;
-        }
-
-        StringBuilder texto = new StringBuilder("Historial de victorias: ");
-        for (int i = 0; i < victorias.size(); i++) {
-            if (i > 0) {
-                texto.append("  |  ");
-            }
-            texto.append(victorias.get(i).nombre()).append(": ").append(victorias.get(i).victorias());
-        }
-        historial.setText(texto.toString());
     }
 
     private JButton crearBoton(String texto) {
@@ -239,15 +198,6 @@ public class PanelMenu extends JPanel implements ActionListener {
             jugar();
         } else if (evento.getSource() == botonSalir) {
             ventana.cerrar();
-        }
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Image fondo = imagenes.getMesa();
-        if (fondo != null) {
-            g.drawImage(fondo, 0, 0, getWidth(), getHeight(), null);
         }
     }
 }

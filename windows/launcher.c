@@ -1,6 +1,6 @@
 // lanzador de windows: abre el juego con javaw usando como directorio
 // de trabajo la carpeta donde esta el .exe, asi encuentra poker/imagenes,
-// lib/ y puede crear datos/poker.db
+// poker.db y lib/
 #include <windows.h>
 
 // deja en ruta solo la carpeta (corta el nombre del ejecutable)

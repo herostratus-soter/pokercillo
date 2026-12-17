@@ -8,11 +8,6 @@ public class ManoJugador extends Mano {
         return 2;
     }
 
-    @Override
-    public String getEtiqueta() {
-        return "mano privada";
-    }
-
     public Carta getCartaUno() {
         if (cartas.size() > 0) {
             return cartas.get(0);

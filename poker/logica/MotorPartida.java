@@ -42,7 +42,6 @@ public class MotorPartida {
     private String mensaje = "";
     private boolean manoTerminada = true;
     private boolean partidaTerminada = false;
-    private Jugador ganadorPartida;
 
     // constructor
     public MotorPartida() {
@@ -69,7 +68,6 @@ public class MotorPartida {
         mensaje = "";
         manoTerminada = true;
         partidaTerminada = false;
-        ganadorPartida = null;
     }
 
     // getters
@@ -111,10 +109,6 @@ public class MotorPartida {
 
     public boolean isRondaTerminada() {
         return !manoTerminada && turnos.isEmpty();
-    }
-
-    public Jugador getGanadorPartida() {
-        return ganadorPartida;
     }
 
     // retorna una linea de texto por cada bote repartido
@@ -570,8 +564,8 @@ public class MotorPartida {
         if (jugadores.size() < MIN_JUGADORES) {
             partidaTerminada = true;
             fase = FASE_FIN_PARTIDA;
-            ganadorPartida = jugadores.get(0);
-            mensaje = "gana la partida " + ganadorPartida.getNombre();
+            Jugador ganador = jugadores.get(0);
+            mensaje = "gana la partida " + ganador.getNombre();
             return;
         }
 

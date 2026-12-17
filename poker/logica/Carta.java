@@ -11,9 +11,6 @@ public class Carta {
     public static final int K = 13;
     public static final int AS = 14;
 
-    // nombres de los palos segun sus dos bits: 00, 01, 10 y 11
-    private static final String[] NOMBRES_PALOS = {"diamantes", "corazones", "picas", "treboles"};
-
     // atributo
     private int codigo;
 
@@ -35,38 +32,5 @@ public class Carta {
     // se queda solo con los dos bits de la derecha
     public int getPalo() {
         return codigo & 0b11;
-    }
-
-    // retorna el nombre de la carta segun su valor
-    public String getNombre() {
-        int valor = getValor();
-        if (valor == AS) {
-            return "As";
-        }
-        if (valor == J) {
-            return "J";
-        }
-        if (valor == Q) {
-            return "Q";
-        }
-        if (valor == K) {
-            return "K";
-        }
-        return String.valueOf(valor);
-    }
-
-    // retorna el nombre de la imagen: los 6 bits en texto, por ejemplo 111011.png
-    public String getNombreArchivo() {
-        String bits = Integer.toBinaryString(codigo);
-        while (bits.length() < 6) {
-            bits = "0" + bits;
-        }
-        return bits + ".png";
-    }
-
-    // permite imprimir la carta de forma legible
-    @Override
-    public String toString() {
-        return getNombre() + " de " + NOMBRES_PALOS[getPalo()];
     }
 }

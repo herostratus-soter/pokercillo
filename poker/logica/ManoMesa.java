@@ -7,9 +7,4 @@ public class ManoMesa extends Mano {
     public int getMaximoCartas() {
         return 5;
     }
-
-    @Override
-    public String getEtiqueta() {
-        return "mesa";
-    }
 }

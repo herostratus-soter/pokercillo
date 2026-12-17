@@ -19,20 +19,18 @@ public class VentanaPoker extends JFrame {
     private PanelMenu menu;
     private PanelMesa mesa;
     private GestorImagenes imagenes;
-    private BaseDatos baseDatos;
 
     public VentanaPoker() {
         setTitle("Poker Destilado");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new Dimension(1024, 600));
-        setSize(1280, 720);
-        setLocationRelativeTo(null);
+        setResizable(false);
 
-        baseDatos = new BaseDatos();
+        BaseDatos baseDatos = new BaseDatos();
         imagenes = new GestorImagenes(baseDatos);
 
         tarjetas = new CardLayout();
         contenedor = new JPanel(tarjetas);
+        contenedor.setPreferredSize(new Dimension(1280, 720));
 
         menu = new PanelMenu(this);
         mesa = new PanelMesa(this);
@@ -40,6 +38,9 @@ public class VentanaPoker extends JFrame {
         contenedor.add(menu, "menu");
         contenedor.add(mesa, "mesa");
         setContentPane(contenedor);
+
+        pack();
+        setLocationRelativeTo(null);
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -50,7 +51,6 @@ public class VentanaPoker extends JFrame {
     }
 
     public void iniciar() {
-        setExtendedState(MAXIMIZED_BOTH);
         setVisible(true);
     }
 
@@ -63,16 +63,11 @@ public class VentanaPoker extends JFrame {
     }
 
     public void volverAlMenu() {
-        menu.actualizarHistorial();
         tarjetas.show(contenedor, "menu");
     }
 
     public GestorImagenes getImagenes() {
         return imagenes;
-    }
-
-    public BaseDatos getBaseDatos() {
-        return baseDatos;
     }
 
     public void cerrar() {
