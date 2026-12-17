@@ -3,6 +3,9 @@ out/
 *.class
 .manifest
 
+# documentacion local (no se versiona)
+/docs/
+
 # del informe solo se versiona el PDF; el tex, cls, bst y script son locales
 /informe/*
 !/informe/informe_poker.pdf
